@@ -146,6 +146,15 @@ _CONNECTIVE_CANON = {"cause": "causes", "caused": "causes", "lead to": "leads to
 # A refutation names the wrong belief and says it fails (E44).
 REFUTE_RE = re.compile(r"\b(no|not|never|isn't|aren't|doesn't|don't|didn't|won't|can't|cannot|wasn't|wrong|false|"
                        r"actually|mistake|myth|fails?|breaks?|instead)\b|n't\b", re.I)
+# L23: no host states a wrong answer as their own view. A wrong idea is called wrong in the turn that states it.
+WRONG_FLAG_RE = re.compile(r"\b(wrong|false|untrue|incorrect|mistakes?|mistaken|myths?|misconceptions?|"
+                           r"not true|not right|not correct|not so|isn't true|isn't right|does not hold|doesn't hold)\b", re.I)
+BELIEF_MARK_RE = re.compile(r"\b(common (mistake|error|belief|misconception)|(people|many|some)( people)?( often)? "
+                            r"(think|believe|assume|say|expect)|you might (think|believe|assume|expect)|tempting|myth|"
+                            r"misconception)\b", re.I)
+GUESS_RE = re.compile(r"\b(my guess|i guess|i'd guess|i would guess|i bet|i'd bet|i reckon|i assume|i assumed|i'd assume|"
+                      r"i always thought|i thought|i figured|it must be|surely)\b", re.I)
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 SPECIFIC_ROLES = {"example", "mechanism", "scale", "compare"}
 CIRCULAR_ROLES = {"mechanism", "misconception"}
 BACKCHANNEL_START_RE = re.compile(
@@ -766,6 +775,36 @@ def misconception_statements(facts: dict | None, outline: dict | None) -> list[s
     return [str(m.get("statement")) for m in (facts or {}).get("misconceptions", []) or [] if isinstance(m, dict) and m.get("statement")]
 
 
+def states_belief(sentence: str, belief: str) -> bool:
+    """L23: a declarative sentence that carries at least half (and at least 2) of the wrong belief's content words.
+    It finds a belief said in nearly its own words. A paraphrase passes: the writer's critique and the judge catch it."""
+    if not sentence.strip() or sentence.rstrip().rstrip("\"')").endswith("?"):
+        return False
+    # A negation that the belief itself does not carry ("no key gets its own slot") corrects it.
+    marks = lambda s: {m.group(0).lower() for m in REFUTE_RE.finditer(s)}
+    if marks(sentence) - marks(belief):
+        return False
+    bw = content_words(belief)
+    return len(bw) >= 2 and len(content_words(sentence) & bw) >= max(2, math.ceil(len(bw) / 2))
+
+
+def check_host_guesses(segments: list[dict], rep: Report):
+    """W51 (L23): a host does not guess or predict. The learner predicts in the hold; no voice answers
+    for them with a guess that a later turn corrects."""
+    for seg in segments:
+        for t in seg.get("turns", []) or []:
+            if not isinstance(t, dict):
+                continue
+            m = GUESS_RE.search(spoken_text(t.get("text", "")))
+            if t.get("kind") == "prediction":
+                rep.warn("W51", "a host turn has kind 'prediction': hosts do not guess the answer. Make it a question, or the "
+                         "reasoning that reaches the right answer (learning-design L23)", seg.get("id"), t.get("id"))
+            elif m:
+                rep.warn("W51", f"'{m.group(0)}' reads as a host's guess: a wrong guess misleads a learner who is new to the "
+                         "topic, even when a later turn corrects it. Ask the question instead (learning-design L23)",
+                         seg.get("id"), t.get("id"))
+
+
 def check_teaching(data: dict, segments: list[dict], spk_role: dict, outline: dict | None, rep: Report,
                    facts: dict | None = None):
     """Hard checks that a hollow lesson cannot pass (D03) and the checks from the 2 Nov 2026 real
@@ -813,11 +852,17 @@ def check_teaching(data: dict, segments: list[dict], spk_role: dict, outline: di
                           "server, key, person or object); work the step on one case", sid)
         else:
             beliefs = [(i, t) for i, t in enumerate(turns) if learner(t)]
+            stated = misconception_statements(facts, outline)
             ok = False
             for i, t in enumerate(turns):
                 if not REFUTE_RE.search(spoken_text(t.get("text", ""))):
                     continue
                 cw = content_words(spoken_text(t.get("text", "")))
+                # L23: one turn can name the wrong idea and call it wrong ("A common mistake is ...").
+                if BELIEF_MARK_RE.search(spoken_text(t.get("text", ""))) or any(
+                        len(cw & content_words(b)) >= min(2, len(content_words(b))) for b in stated):
+                    ok = True
+                    break
                 for j, b in beliefs:
                     if j >= i:
                         continue
@@ -829,9 +874,9 @@ def check_teaching(data: dict, segments: list[dict], spk_role: dict, outline: di
                 if ok:
                     break
             if not ok:
-                rep.error("E44", "misconception segment has no turn that refutes the learner's wrong belief: after the learner "
-                          "states it, a later turn (the expert, or the learner who sees it fail) must name it (repeat its key "
-                          "words) and say that it fails (not, doesn't, can't, wrong, actually ...)", sid)
+                rep.error("E44", "misconception segment has no turn that refutes the wrong belief: a turn must name it (its key "
+                          "words, or 'a common mistake is ...') and say that it fails (not, doesn't, can't, wrong, actually "
+                          "...), in the same turn or after a learner question that names it", sid)
 
     # E45 to E47 (codex round 4, the longer lazy lesson): the lesson must be about THIS concept.
     # A mechanism turn uses at least two domain terms (outline newTerms, or content words of facts.json
@@ -862,7 +907,18 @@ def check_teaching(data: dict, segments: list[dict], spk_role: dict, outline: di
             if not any(len(content_words(spoken_text(t.get("text", ""))) & content_words(b)) >= min(2, len(content_words(b)))
                        for t in turns for b in beliefs):
                 rep.error("E47", "no turn in the misconception segment names the wrong belief from outline.misconception (or "
-                          "facts.json misconceptions); voice that belief in its own key words, then refute it", sid)
+                          "facts.json misconceptions); name that belief in its own key words and call it wrong in the same "
+                          "turn", sid)
+            # W51 (L23): before any turn calls the idea wrong, no sentence states it as a fact.
+            for t in turns:
+                text = spoken_text(t.get("text", ""))
+                if WRONG_FLAG_RE.search(text):
+                    break
+                if any(states_belief(s, b) for s in _SENTENCE_SPLIT_RE.split(text) for b in beliefs):
+                    rep.warn("W51", "this turn states the wrong belief and no turn has called it wrong yet: a learner cannot "
+                             "tell a staged wrong answer from a fact. Call it wrong in the same turn ('a common mistake is "
+                             "...') or ask about it as a question (learning-design L23)", sid, t.get("id"))
+                    break
 
     # E48/W48 (judge v6, t08's unsourced collision rule): a spoken number or rule-like claim
     # (always, never, only) needs factIds; an error in mechanism, example and misconception segments.
@@ -986,6 +1042,7 @@ def check_script(data: dict, facts: dict | None, minutes: float | None, max_word
 
     check_structure(data, segments, minutes, rep)
     check_pauses(data, segments, spk_role, brief, rep)
+    check_host_guesses(segments, rep)
 
     fact_tokens = fact_number_index(facts)
     numbers_seen = False
@@ -1134,7 +1191,8 @@ def check_script(data: dict, facts: dict | None, minutes: float | None, max_word
             if lw / tw < 0.5:
                 rep.warn("W16", f"recap is {lw / tw:.0%} learner words; the learner should do most of the recap (pedagogy S3)", seg.get("id"))
         if seg.get("role") == "misconception" and not any(spk_role.get(t.get("speaker")) == "learner" for t in turns):
-            rep.error("E17", "misconception segment has no learner turn; the learner must voice the wrong model (pedagogy S2)", seg.get("id"))
+            rep.error("E17", "misconception segment has no learner turn; the learner asks about the wrong idea or works the "
+                      "case that breaks it (pedagogy S2)", seg.get("id"))
 
     # W14 backchannels, W15 deep questions.
     if all_turns and backchannels > math.ceil(len(all_turns) / BACKCHANNEL_EVERY):

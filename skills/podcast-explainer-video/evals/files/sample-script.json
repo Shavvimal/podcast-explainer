@@ -14,11 +14,11 @@
       "id": "seg01",
       "role": "hook",
       "title": "The puzzle",
-      "learningGoal": "Notice that lookup time does not grow with size, and state the naive scanning model.",
+      "learningGoal": "Notice that lookup time does not grow with size, and rule out scanning.",
       "visualPlan": "Two dictionaries side by side, one tiny and one huge, each with a stopwatch showing the same time.",
       "turns": [
-        {"id": "t01", "speaker": "host", "text": "Here's something that bugs me. I can find one name in a dictionary with a million entries about as fast as in one with ten. How? My guess is it's just scanning really, really fast.", "style": "", "onScreen": ["dictionary"], "factIds": ["f1"], "kind": "prediction", "holdAfterMs": 7000, "pause": {"kind": "predict", "prompt": "Why does lookup stay fast as the table grows?"}},
-        {"id": "t02", "speaker": "guest", "text": "It isn't scanning at all. It does a bit of arithmetic on the key and jumps straight to one slot. Hold on to your guess, though. There's a second guess hiding inside it.", "style": "", "onScreen": ["slot"], "factIds": []}
+        {"id": "t01", "speaker": "host", "text": "Here's something that bugs me. I can find one name in a dictionary with a million entries about as fast as in one with ten. How can a lookup stay that fast?", "style": "", "onScreen": ["dictionary"], "factIds": ["f1"], "kind": "question", "holdAfterMs": 7000, "pause": {"kind": "predict", "prompt": "Why does lookup stay fast as the table grows?"}},
+        {"id": "t02", "speaker": "guest", "text": "It is not scanning, not even very fast. It does a bit of arithmetic on the key and jumps straight to one slot. Keep your own answer in mind. A common mistake hides in that picture.", "style": "", "onScreen": ["slot"], "factIds": []}
       ]
     },
     {
@@ -26,11 +26,11 @@
       "role": "misconception",
       "title": "Does every key get its own slot?",
       "learningGoal": "See that keys must collide because there are more keys than buckets.",
-      "visualPlan": "Keys drop into a row of 16 buckets; the naive picture shows one key per bucket until two keys hit the same bucket.",
+      "visualPlan": "Keys drop into a row of 16 buckets; a picture labelled as a common mistake shows one key per bucket until two keys hit the same bucket.",
       "turns": [
-        {"id": "t03", "speaker": "host", "text": "Okay, so you hash the key into a number, and that number is the slot. So every key gets its own private slot, and nothing ever shares. Right?", "style": "", "onScreen": ["hash"], "factIds": [], "kind": "prediction"},
-        {"id": "t04", "speaker": "guest", "text": "Try it. The table starts with 16 buckets, and there are far more possible keys than that. What happens when two keys land in the same bucket?", "style": "", "onScreen": ["16 buckets"], "factIds": ["f2"], "kind": "question"},
-        {"id": "t05", "speaker": "host", "text": "Oh. So no key gets a private slot: two keys can share one. Uh, so the bucket has to hold a short list, and the lookup checks that list. That's a collision.", "style": "", "onScreen": ["collision"], "factIds": [], "kind": "explain-back"}
+        {"id": "t03", "speaker": "host", "text": "Okay, so you hash the key into a number, and that number is the slot. Does that mean every key gets its own private slot?", "style": "", "onScreen": ["hash"], "factIds": [], "kind": "question"},
+        {"id": "t04", "speaker": "guest", "text": "No. That is a common mistake. The table starts with 16 buckets, and there are far more possible keys than that. What happens when two keys land in the same bucket?", "style": "", "onScreen": ["16 buckets"], "factIds": ["f2"], "kind": "question"},
+        {"id": "t05", "speaker": "host", "text": "Then two keys share one bucket, so no key gets a private slot. Uh, so the bucket has to hold a short list, and the lookup checks that list. That's a collision.", "style": "", "onScreen": ["collision"], "factIds": [], "kind": "explain-back"}
       ]
     },
     {

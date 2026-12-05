@@ -41,7 +41,7 @@ brief.json -> facts.json -> outline.json -> script.json -> scenes.json -> audio 
   sourced facts, or carries an "Example data" label. The validator fails a script that states a number from
   memory.
 - **Understanding, not fluency.** A prediction pause in the cold open, one retrieval pause every 5 to 6
-  minutes, an explain-back before the host explains, a misconception voiced then broken. The validator
+  minutes, an explain-back before the host explains, a misconception named as wrong, then broken. No host voices a wrong guess for a later turn to correct. The validator
   hard-fails a script that skips them.
 - **One persistent concept world.** Each spoken claim gets a visible state change in one diagram that lives
   for the whole episode. Cards appear only for the title, the recap and the self-check.

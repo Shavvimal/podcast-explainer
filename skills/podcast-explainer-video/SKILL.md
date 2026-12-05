@@ -24,13 +24,14 @@ PROJECT="/absolute/path/to/project"                  # the folder that holds exp
 4. **Every claim sourced.** Every number traces to `facts.json` with a verbatim quote, or to arithmetic on sourced facts, or carries an "Example data" label. Never state a number from memory.
 5. **Searchable transcript always written.** Every finished episode gets `transcript.md`, captions, chapters, a library record and the `learn/` files, even when the learner skips gate 3 feedback.
 6. **Measured audio is the clock.** Never type a duration, frame count or millisecond time by hand. Times come from `timing.json` through `build_manifest.py`.
-7. **Understanding, not fluency.** Plain meaning before any term, a prediction pause in the cold open, one retrieval pause every 5 to 6 minutes, a misconception voiced and broken. A smooth video that only feels clear fails ([references/learning-design.md](references/learning-design.md)).
+7. **Understanding, not fluency.** Plain meaning before any term, a prediction pause in the cold open, one retrieval pause every 5 to 6 minutes, a misconception named as wrong and broken. A smooth video that only feels clear fails ([references/learning-design.md](references/learning-design.md)).
 8. **Every spoken claim gets a visible state change** in one persistent concept world. Cards only for title, recap and check.
 9. **The judge is not the builder.** A separate read-only agent scores the video from `qc/judge-brief.md`, and a fresh blind agent restates the concept from `qc/restate-brief.md` alone (delivered-mp4 frames and canonical spoken text, nothing else).
 10. **Gemini `gemini-3.8-flash-tts`** on the Gemini Developer API. Fallback `gemini-3.8-flash-lite-tts`. Never the Cloud Text-to-Speech API. Never `gemini-3.1-flash-tts-preview` (shutdown listed for 17 Nov 2026).
 11. **The learner's own self-test is the final measure.** Structure checks, the judge and the restater are proxies. After gate 3, the learner answers `learn/selftest.md`; record their score and misses in `learn/gaplog.md` or `qc/learning.json`.
+12. **No host states a wrong answer.** No host says a false claim, a wrong guess or a wrong prediction as their own view, not even to be corrected later: a learner who is new to the topic can keep it. The learner predicts in the hold, and no host guesses for them. A common wrong idea is called wrong in the turn that states it, on screen too (rule L23 in [references/learning-design.md](references/learning-design.md)).
 
-Fast mode keeps rules 1, 2, 4, 5 (without `learn/`), 6, 7 and 10. It has no gates (of rule 3 only "no paid TTS before a validator PASS" stays), simpler scenes than rule 8 asks for, no judge (rule 9) and no self-test record (rule 11). [references/fast.md](references/fast.md) section 2 lists every difference.
+Fast mode keeps rules 1, 2, 4, 5 (without `learn/`), 6, 7, 10 and 12. It has no gates (of rule 3 only "no paid TTS before a validator PASS" stays), simpler scenes than rule 8 asks for, no judge (rule 9) and no self-test record (rule 11). [references/fast.md](references/fast.md) section 2 lists every difference.
 
 ## Mode: full or fast
 
@@ -94,9 +95,9 @@ Episode <slug> progress
 
 **Step 3, outline, GATE 1.** Write `outline.json` with the outline prompt ([references/script.md](references/script.md) section 7) and the skeleton for the depth ([references/learning-design.md](references/learning-design.md) sections 5 to 7). Roles come from the single enum in `schemas/common.schema.json`. Validate it, then stop at gate 1.
 
-**Step 4, dialogue.** Write `script.json` segment by segment with the dialogue prompt ([references/script.md](references/script.md) section 8). Plain words first, the term after. The cold-open question gets `holdAfterMs: 7000` and `pause: {kind: "predict", prompt}`; each retrieval question gets a `retrieve` pause. A pause turn ends on its question, and a retrieval question reaches back to an earlier segment (rules L17 to L22 in [references/learning-design.md](references/learning-design.md): the Socratic turns).
+**Step 4, dialogue.** Write `script.json` segment by segment with the dialogue prompt ([references/script.md](references/script.md) section 8). Plain words first, the term after. The cold-open question gets `holdAfterMs: 7000` and `pause: {kind: "predict", prompt}`; each retrieval question gets a `retrieve` pause. A pause turn ends on its question, and a retrieval question reaches back to an earlier segment (rules L17 to L22 in [references/learning-design.md](references/learning-design.md): the Socratic turns). No host guesses the answer after a hold, and no host states the misconception as their own view: the turn that states it calls it wrong (rule L23).
 
-**Step 5, validate.** Run `validate_script.py`. If it exits 1, make the smallest repair (section 11 of script.md) and run it again. After 3 failed repairs, show the learner the numbered problems and ask. Fix cheap warnings (W12, W14, W15, W22, W23, W25). The `length:` line predicts the final audio (words x 0.357 s + holds + 250 ms gaps + 600 ms segment tails + lead); more than 15% over the target is E39 and blocks TTS, more than 8% is W39: cut words before paying for audio.
+**Step 5, validate.** Run `validate_script.py`. If it exits 1, make the smallest repair (section 11 of script.md) and run it again. After 3 failed repairs, show the learner the numbered problems and ask. Fix every W51 (a host states a wrong answer or a guess), then the cheap warnings (W12, W14, W15, W22, W23, W25). The `length:` line predicts the final audio (words x 0.357 s + holds + 250 ms gaps + 600 ms segment tails + lead); more than 15% over the target is E39 and blocks TTS, more than 8% is W39: cut words before paying for audio.
 
 **Step 6, scenes, GATE 2.** Write `scenes.json` with [references/visuals.md](references/visuals.md) (schema in [references/manifest.md](references/manifest.md)). For a list-like concept, decide on the route recall pass with [references/memory-palace.md](references/memory-palace.md); its rule is "use narrowly": switch it on only when the concept has 4 to 9 discrete parts whose order the learner must recall. Build with `--placeholder-timing`, render three hero stills (hook, hardest mechanism moment, ending), then stop at gate 2.
 
@@ -167,7 +168,7 @@ Search with `rg "the phrase" explainers/library` (works at once), or `cairn sear
 | Path | What it holds | Read when |
 |---|---|---|
 | [references/script.md](references/script.md) | Personas, pedagogy rules, role table, brief and facts, outline and dialogue prompts, TTS text rules, validator codes, repair loop | Steps 1 to 5 |
-| [references/learning-design.md](references/learning-design.md) | Rules L1 to L22 (L17 to L22: the Socratic turns), moves M1 to M12, segment skeletons per depth, `learn/` artefacts, the self-test session, judge rubric J1 to J11 | Steps 3, 4, 12, 13, and the self-test after gate 3 |
+| [references/learning-design.md](references/learning-design.md) | Rules L1 to L23 (L17 to L22: the Socratic turns; L23: no wrong answer in a host's voice), moves M1 to M12, segment skeletons per depth, `learn/` artefacts, the self-test session, judge rubric J1 to J11 | Steps 3, 4, 12, 13, and the self-test after gate 3 |
 | [references/fast.md](references/fast.md) | Fast mode: what it keeps and drops, the F0 to F9 checklist, scene rules, time, the report, the upgrade to full | Whenever the mode is `fast` |
 | [references/depth.md](references/depth.md) | Depth ladder, picking a depth, research for deep, series split, rungs | Step 1 and any episode longer than quick |
 | [references/gemini-tts.md](references/gemini-tts.md) | Models, request shape, voices, limits, cost, holds, loudness, retries, troubleshooting | Steps 7, 8 |
@@ -189,6 +190,7 @@ Search with `rg "the phrase" explainers/library` (works at once), or `cairn sear
 | `preflight.py` says key missing | Key not in env or the env file | The learner exports it in their shell; meanwhile run with `--scratch` |
 | `validate_script.py` E08 number has no fact | A number not in `facts.json` | Add a sourced fact or cut the number; never invent one |
 | W22 "the pause turn goes on after its question" | A guess, a hint or the answer follows the question in the pause turn | End the turn on the question and move the rest to the turn after the hold (rule L17) |
+| W51 a host states a wrong answer or a guess | A turn of kind `prediction`, guess words ("my guess", "I bet", "I thought"), or the wrong belief stated before any turn calls it wrong | Make the turn a question, or call the idea wrong in the same turn ("A common mistake is to think ..."). Never leave a W51 (rule L23) |
 | E50 mode fast with depth deep | `brief.json` asks for a fast deep series | Depth `quick` or `standard`, several fast quick episodes, or `mode: full` |
 | `qc.py all --final` says FAST DRAFT, not READY FOR APPROVAL | `brief.json` has `mode: fast` | Expected. For a judged build, upgrade: [references/fast.md](references/fast.md) section 7 |
 | E22, or W23 "min since the last pause" | Pause without `holdAfterMs`, or 6 minutes without a pause | Set `holdAfterMs` 7000 on a question turn and add `pause {kind, prompt}` |

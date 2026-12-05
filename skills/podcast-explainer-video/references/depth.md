@@ -70,7 +70,7 @@ Depth is the number of distinct levels of understanding the episode climbs, not 
 | 3. Formal view | The rule, equation or invariant that the steps obey | mechanism, terms | Can the learner state the rule and map each symbol back to the picture? |
 | 4. Worked example | The rule applied to numbers or a real case, step by step | example | Can the learner do the next step themselves before the expert does? |
 | 5. Edge cases | Where the rule bends: limits, extreme inputs, failure | scale, compare | Can the learner say what happens at the boundary, and why? |
-| 6. Misconceptions | The plausible wrong models, voiced and broken | misconception | Can the learner say why the wrong model fails, not only that it fails? |
+| 6. Misconceptions | The plausible wrong models, named as wrong and broken | misconception | Can the learner say why the wrong model fails, not only that it fails? |
 | 7. Connections | Links to what the learner already knows (`brief.json` `learner.knows`) and to the next concept | transfer, compare | Can the learner use the idea in a context the episode did not show? |
 
 Four devices make the climb stick:

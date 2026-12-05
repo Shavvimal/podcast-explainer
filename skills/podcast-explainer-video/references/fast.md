@@ -32,7 +32,7 @@ Record the choice in `brief.json` as `"mode": "fast"`. `qc.py` reads it, and eve
 | `facts.json` and every-number-sourced | Yes | Yes, unchanged. A wrong episode costs more than a slow one |
 | Depth | `quick`, `standard`, `deep` | `quick` unless the request names `standard`. Never `deep` |
 | Teaching moves in the script | All | All. A prediction hold, a refuted misconception, a retrieval hold and learner-first turns cost no production time, and the validator still requires them |
-| Script repair | Errors, then cheap warnings | Errors only, at most 3 repairs. Leave warnings |
+| Script repair | Errors, W51, then cheap warnings | Errors and W51 (a host states a wrong answer), at most 3 repairs. Leave the other warnings |
 | Scenes | A designed concept world, 3 hero stills, gate 2 | Built-in scene types, one small world, `--auto-chips`, no hero stills, no custom component, no route recall pass |
 | Scratch voice draft | Optional | No |
 | Audio | Gemini per turn, alignment, fidelity | The same. One retake for a failed turn, then rewrite the turn in plainer words |
@@ -42,7 +42,7 @@ Record the choice in `brief.json` as `"mode": "fast"`. `qc.py` reads it, and eve
 | QC runs | 3 (diagnostic, evidence, final) | 1: `qc.py all --final`, verdict FAST DRAFT |
 | Listen note, self-test record | Yes | No |
 
-Non-negotiables in fast mode. Rules 1 (key), 2 (fail loudly), 4 (sourced), 5 (transcript; without `learn/`), 6 (measured audio), 7 (understanding) and 10 (model) hold. Rule 3 keeps only "no paid TTS before a validator PASS". Rule 8 loosens to the scene rules in section 4. Rules 9 and 11 do not apply, and the report says so.
+Non-negotiables in fast mode. Rules 1 (key), 2 (fail loudly), 4 (sourced), 5 (transcript; without `learn/`), 6 (measured audio), 7 (understanding), 10 (model) and 12 (no wrong answer in a host's voice) hold. Rule 3 keeps only "no paid TTS before a validator PASS". Rule 8 loosens to the scene rules in section 4. Rules 9 and 11 do not apply, and the report says so.
 
 ## 3. Checklist
 
@@ -53,7 +53,7 @@ Fast episode <slug> progress
 - [ ] F0 Preflight passes (--warm-whisper)
 - [ ] F1 brief.json with "mode": "fast", and facts.json from one source; both validated
 - [ ] F2 outline.json valid (shown in a progress update, no stop)
-- [ ] F3 script.json; validate_script.py exits 0 (errors fixed, warnings left)
+- [ ] F3 script.json; validate_script.py exits 0 (errors and W51 fixed, other warnings left)
 - [ ] F4 audio started: tts.py --dry-run, tts.py, align.mjs (fidelity: no unresolved fail)
 - [ ] F5 scenes.json written while the audio runs
 - [ ] F6 build_manifest.py --auto-chips, render
@@ -66,7 +66,7 @@ Fast episode <slug> progress
 
 **F0 to F2.** As steps 0 to 3 of SKILL.md, with one source and no gate. Use the `quick` skeleton ([learning-design.md](learning-design.md) section 5). Tell the learner the time estimate from section 5 in the first reply.
 
-**F3, script.** Write the dialogue as in step 4, with every rule of [script.md](script.md) section 3. Run `validate_script.py`. Repair errors only. The length gate (E39) still blocks paid audio.
+**F3, script.** Write the dialogue as in step 4, with every rule of [script.md](script.md) section 3. Run `validate_script.py`. Repair the errors and every W51 (a host states a wrong answer or a guess, rule L23), and leave the other warnings. The length gate (E39) still blocks paid audio.
 
 **F4 and F5, audio and scenes at the same time.** The audio needs only `script.json`, so start it as soon as the validator passes and write `scenes.json` while it runs:
 

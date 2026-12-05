@@ -6,7 +6,7 @@
   "$defs": {
     "role": {
       "type": "string",
-      "description": "Segment role. hook: cold open, puzzle and prediction. puzzle: a second puzzle or the series question. roadmap: the questions the episode answers. plain: the whole idea in everyday words, no terms. terms: name the parts already understood (plain meaning first, then the term). example: one worked example, step by step. mechanism: the causal steps or the formal rule. misconception: the wrong model voiced, shown to fail, corrected. analogy: one analogy, mapped, with where it breaks. transfer: the model in a new context. compare: against a neighbour concept. scale: edge cases and limits. check: retrieval question with a hold. recap: the learner explains back. selftest: hands the work to the learner (learn/ files, next-time question).",
+      "description": "Segment role. hook: cold open, puzzle and prediction. puzzle: a second puzzle or the series question. roadmap: the questions the episode answers. plain: the whole idea in everyday words, no terms. terms: name the parts already understood (plain meaning first, then the term). example: one worked example, step by step. mechanism: the causal steps or the formal rule. misconception: the common wrong model, named as wrong in the turn that states it, shown to fail, corrected. analogy: one analogy, mapped, with where it breaks. transfer: the model in a new context. compare: against a neighbour concept. scale: edge cases and limits. check: retrieval question with a hold. recap: the learner explains back. selftest: hands the work to the learner (learn/ files, next-time question).",
       "enum": [
         "hook",
         "puzzle",

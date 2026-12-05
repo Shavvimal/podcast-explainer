@@ -1,17 +1,17 @@
 # Learning design: make the learner understand, not feel that they understand
 
-Use this file when you write `outline.json`, write `script.json`, write the `learn/` artefacts, and when the judge scores an episode. Sources and evidence tags are cited inline. Dialogue rules S1 to S14 are in [script.md](script.md) section 3 and visual rules V1 to V10 in [visuals.md](visuals.md); they are not repeated here.
+Use this file when you write `outline.json`, write `script.json`, write the `learn/` artefacts, and when the judge scores an episode. Sources and evidence tags are cited inline. Dialogue rules S1 to S26 are in [script.md](script.md) section 3 and visual rules V1 to V10 in [visuals.md](visuals.md); they are not repeated here.
 
 ## Contents
 
 1. The one idea behind this file
-2. Rules (L1 to L16)
-3. Feynman-in-the-loop moves (M1 to M9)
+2. Rules (L1 to L22; L17 to L22 are the Socratic turns)
+3. Feynman-in-the-loop moves (M1 to M12)
 4. Section library (A to I)
 5. Skeleton: 6 minutes (`quick`)
 6. Skeleton: 12 minutes (`standard`)
 7. Skeleton: 25 minutes (`deep`, two parts)
-8. Learning artefacts (`learn/`)
+8. Learning artefacts (`learn/`), and the self-test as a Socratic session (8.6)
 9. Transcript and library fields
 10. Judge rubric (J1 to J11)
 11. Resolved decisions
@@ -43,19 +43,33 @@ Each rule has a one-line rationale. Evidence tags: [strong] meta-analysis, [sing
 - **L15. Normal conversational pace is fine; slow the mechanism with holds, not slower speech.** Lectures at 1.5x to 2x cost little (Murphy 2022) [single]. Gemini speaks at about 168 words per minute (0.357 s per word, measured 2 Nov 2026); plan outlines at 150 and budget scripts at the measured rate.
 - **L16. End with work for the learner, not a recap by the Expert.** Teaching after preparing g = 0.56; interactive teaching beats non-interactive (Kobayashi 2018) [strong].
 
+### The Socratic turns (L17 to L22)
+
+A Socratic tutor teaches by questions that make the learner reason, predict and explain, and waits for the real answer (the `socratic-tutor` skill, https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md, read 5 Dec 2026). A recorded episode cannot wait. So the Learner host takes the tutor's questions on screen, the holds give them to the learner, and the self-test session (section 8.6) is where the learner answers for real. All six rules are [practitioner].
+
+- **L17. A hold ends on its question.** The turn with the `pause` stops at the question mark. No hint, no example answer and no host guess after it: the Learner's prediction comes in the turn after the hold (M5). Words after the question do the learner's thinking for them. `validate_script.py` warns (W22).
+- **L18. Vary the form of the question.** Five forms make a learner reason: predict an outcome, explain why, find the flaw in a plausible wrong claim, apply the idea to a new case, connect two ideas. The cold open is a prediction, so the next hold takes another form, and no form serves more than two holds in one episode. "What is X called?" is none of the five (L12).
+- **L19. Retrieval reaches back, without warning.** A `retrieve` hold asks for an idea whose answer was last spoken in an earlier segment, a minute or more before. It never asks for the sentence just said: recall straight after being told shows nothing. Do not announce it ("as we said earlier"). At `standard` and deeper, one hold reaches back two segments or more. The part 2 opener of a series does this for part 1 (section 7).
+- **L20. Narrow, do not tell.** When the Learner is wrong or vague, the Expert does not give the answer. The Expert asks a narrower question that sets the wrong answer against something the Learner already accepts (M10). After at most two narrowing questions the Expert explains in 1 to 3 sentences, and the next question tests the same idea on another case (M11). The Expert tells outright only what the Learner could not work out: a name, a convention, a measured number.
+- **L21. Credit only what was said.** The Expert confirms an answer only when the Learner said all of it. A vague or half-right answer gets "Not quite" and the gap, never "Exactly". No host says what the other "already worked out" unless a turn shows it. No praise in either direction (S13). The same rule grades the learner's own answers (section 8.6).
+- **L22. A right answer gets one challenge.** At `standard` and deeper, once per episode the Expert pushes back on a correct Learner answer with a plausible objection or an edge case, and the Learner defends it with the mechanism (M12). An answer that survives a push is a model. One that folds was a guess. Optional at `quick`, where the time goes to the misconception.
+
 ## 3. Feynman-in-the-loop moves
 
-Hosts: EXPERT and LEARNER (the learner-proxy at the learner's level, as `brief.json` `learner.knows` states it). Use M1 to M4 inside segments, M5 and M6 at holds, M7 to M9 at the end.
+Hosts: EXPERT and LEARNER (the learner-proxy at the learner's level, as `brief.json` `learner.knows` states it). Use M1 to M4 and M10 to M12 inside segments, M5 and M6 at holds, M7 to M9 at the end.
 
 - **M1. Learner attempts first.** Before the Expert explains a step, the Learner gives a plausible, incomplete plain-word explanation: a skipped step, a vague word ("it just knows"), or the misconception.
 - **M2. Expert names the exact gap, then asks one question.** Quote the weak word back ("You said it 'just knows'. What tells it?"). The Learner repairs; the Expert confirms or fixes one detail.
 - **M3. Plain first, then name.** Pattern: "That part, the one that does X, is called Y." After this turn, Y may appear on screen and in speech.
 - **M4. Jargon tripwire.** If a host uses a term before its plain description, the other host asks "What do you mean by Y?" in the next turn. The writer must not need this often; the validator flags each case (J1).
-- **M5. Pause-and-predict.** A host asks the learner directly ("Before we go on, what do you think happens to X?"). Set `holdAfterMs` 6000 to 8000 on that turn. Then the Learner gives a prediction, usually the tempting wrong one.
+- **M5. Pause-and-predict.** A host asks the learner directly ("Before we go on, what do you think happens to X?"). Set `holdAfterMs` 6000 to 8000 on that turn. The turn ends there (L17). After the hold, the Learner gives a prediction, usually the tempting wrong one.
 - **M6. Gap-check.** One why or what-if question, a hold, the Learner's answer, the Expert's confirmation, then "If you missed that, go back to [chapter title]."
 - **M7. Learner explains back.** At recap the Learner explains the whole mechanism in 3 to 5 plain sentences. The Expert sharpens exactly one point. The Learner never praises the Expert.
 - **M8. Explain-it-aloud prompt.** The last segment asks the learner to explain the idea aloud in three sentences now, and names `learn/teachback.md`.
 - **M9. Teach-back worksheet.** Write `learn/teachback.md` (section 8).
+- **M10. Narrowing question (L20).** The Expert quotes the Learner's claim and asks about one case where it gives a wrong result ("If it scans faster, what happens with ten times the keys?"). The Learner sees the contradiction and repairs the claim. At most two in a row.
+- **M11. Re-test from another angle (L20).** After the Expert explains a step outright, the next Learner turn answers a question about the same idea on a new case, in other words, before the script moves on.
+- **M12. Challenge a right answer (L22).** "Are you sure? What about X?", where X is a real edge case from `facts.json`. The Learner answers with the cause, not by repeating the claim. It fits a `scale` or `transfer` segment.
 
 Do not tell the Learner to "explain it like I'm five". The learner is an adult expert in other fields. The target is a sharp outsider.
 
@@ -65,11 +79,11 @@ Each segment in `outline.json` has one `role` from the single enum in `schemas/c
 
 | Section | Purpose | Hosts do | Screen does | Anti-pattern |
 | --- | --- | --- | --- | --- |
-| A. Cold open (`hook`) | Create a gap; voice the naive model | LEARNER states the puzzle and a confident naive prediction. EXPERT asks the learner to predict (M5). | One concrete image; question card with countdown during the hold. | Definition, topic history, "today we'll learn". |
+| A. Cold open (`hook`) | Create a gap; voice the naive model | LEARNER states the puzzle. EXPERT asks the learner to predict and the turn ends on that question (M5, L17). After the hold, LEARNER gives a confident naive prediction. | One concrete image; question card with countdown during the hold. | Definition, topic history, "today we'll learn". |
 | B. Plain pass (`plain`) | Whole idea in everyday words | M1 then M2. No glossary terms. | Concrete version of the concept world, no labels. | A "simple version" that still uses the terms. |
 | C. Mechanism with worked example (`mechanism`) | Each causal step on one case | LEARNER asks why or how before each step; EXPERT answers in at most 3 sentences. | Diagram builds on the word; one focal object per step. | "And then it just..."; visuals ahead of speech. |
 | D. Naming (`terms`) | Attach terms to understood parts | M3 for each term. Term limits: [depth.md](depth.md) section 1 (one statement, from `schemas/common.schema.json` `$defs.newTermLimits`). | Labels appear on the diagram at the spoken word; concrete objects fade to boxes. | Glossary dump; label before word. |
-| E. Misconception (`misconception`) | Break the naive model from A | LEARNER applies the A prediction; EXPERT asks the breaking question; LEARNER notices; EXPERT gives the right model and why the wrong one tempts (L8). | Wrong model plays out unlabelled, then real outcome side by side. | "A common misconception is..." said in passing. |
+| E. Misconception (`misconception`) | Break the naive model from A | LEARNER applies the A prediction; EXPERT asks the breaking question (M10); LEARNER notices; EXPERT gives the right model and why the wrong one tempts (L8). | Wrong model plays out unlabelled, then real outcome side by side. | "A common misconception is..." said in passing. |
 | F. Analogy (`analogy`) | Portable mental model | EXPERT offers one analogy; LEARNER maps the parts; one host states where it breaks. | Analogue and target side by side, mapping lines, red mark on the broken mapping. | Stacked analogies; no limit stated. |
 | G. Retrieval hold (`check`; transfer form `transfer`, interleave form `compare`) | Recall; show the learner their gap | M6. | Question card, countdown, then answer card with chapter name. | "Make sense?"; answer before the hold. |
 | H. Teach-back recap (`recap`) | Model the simplify step | M7; resolve the cold-open puzzle. | Progress strip ticks; diagram replays compressed. | EXPERT recaps; "so we've established". |
@@ -81,10 +95,10 @@ About 860 spoken words at the measured 0.357 s per word plus 2 holds. Measure re
 
 | # | Role | Sections | Time | Share | Words | Holds | Must contain |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `hook` | A | 0:00-0:35 | 10% | 70 | 1 x 7 s `predict` | Puzzle, LEARNER prediction, prequestion to the learner that targets the core idea |
+| 1 | `hook` | A | 0:00-0:35 | 10% | 70 | 1 x 7 s `predict` | Puzzle, prequestion to the learner that targets the core idea, then the LEARNER prediction after the hold |
 | 2 | `plain` | B, then C | 0:35-2:35 | 33% | 300 | 0 | M1, M2, worked example of at least 3 steps |
 | 3 | `misconception` | D, then E | 2:35-4:05 | 25% | 220 | 0 | At most 3 terms via M3 at the start; four-part refutation |
-| 4 | `analogy` | F, then G | 4:05-5:10 | 18% | 140 | 1 x 7 s `retrieve` | Analogy with its break; one gap-check |
+| 4 | `analogy` | F, then G | 4:05-5:10 | 18% | 140 | 1 x 7 s `retrieve` | Analogy with its break; one gap-check that reaches back to segment 2 or 3 (L19) and is not a prediction (L18) |
 | 5 | `selftest` | H, then I | 5:10-6:00 | 14% | 120 | 0 | M7 (learner explain-back turn), M8, next-time question |
 
 If L7 applies (`learnerLevel: near-expert`), segment 2 becomes `mechanism` (C only, no plain pass) and the time goes to E and a second hold.
@@ -201,6 +215,20 @@ Headings, in order: `Puzzle and answer` (one sentence each), `Plain explanation`
 
 Seed it with the points the script simplified on purpose (`learn.json` `gapLog[]`). `learn.py` writes the seed rows once, with the Rewatch cell as `[mm:ss] (tNN)`. The learner adds rows. A rerun never removes a row and never changes the learner's cells (date, question, where, status, closed by); it refreshes the `[mm:ss]` of every row that names a turn id (seed rows, and the learner's rows when they write one), appends only seed rows whose question is new and recounts `openGaps`. The next episode in a series reads open rows and the previous `cards[]` to write its retrieval opener and to choose its misconception.
 
+### 8.6 The self-test as a Socratic session
+
+After gate 3 the learner answers `learn/selftest.md` without the video. When they answer in the conversation, run the session as a tutor would (rules L17 to L22 apply to you now, not to a host):
+
+1. Ask one question per message, in the order of the file. End the message on the question: no hint, no key, no next question.
+2. Grade each answer as right or as a miss. A vague or half-right answer is a miss. Never credit an idea the learner did not state, and do not flatter: "Not quite. Why would X happen if Y were true?" beats "Good try".
+3. On a miss, do not give the answer. Ask one narrower question that shows the contradiction. After two failed tries, give the answer in a few sentences with its `[mm:ss]`, then ask the same idea on a new case before the next question.
+4. Push back once on a right answer, on the held-out question for preference ("Are you sure? What about X?").
+5. If the learner says "just tell me", answer that one question directly and go on.
+6. Record the result. The score is the count of questions answered right at the first try. Each miss becomes a row in `learn/gaplog.md` with status `open`.
+7. A gap closes only on a later day, when the learner answers that question right without the video and without a hint. Write that date in "Closed by". An answer given straight after the explanation does not close it.
+
+The session ends with the score and the open gaps, weakest first. It is the measure in non-negotiable 11, so it never runs before the learner watched the episode, and never in fast mode unless the episode was upgraded ([fast.md](fast.md) section 7).
+
 ## 9. Transcript and library fields
 
 Implemented by `scripts/transcript.py` and `scripts/learn.py` (formats in `library.md` sections 3, 7 and 13):
@@ -223,8 +251,8 @@ The judge is a separate agent with fresh context. It reads `script.json`, `timin
 | J4 | No unexplained steps | List each causal connective ("so", "therefore", "which means", "that's why"); each must point to a stated cause. Flag "just", "simply", "basically", "obviously" before a causal claim. | Still at each causal turn's midpoint shows a state change. | 1: 3 or more leaps. 5: none. |
 | J5 | Misconception refuted | All four parts present: stated, called wrong, shown to fail, right model with why the wrong one tempts. | A side-by-side wrong versus right frame exists; the wrong model is not labelled wrong before it fails. | 1: absent or in passing. 5: all four parts, tied to the cold-open prediction. |
 | J6 | Analogy bounded | Every "it's like", "think of", "imagine" has a turn stating where it breaks within 3 turns; at most one analogy per segment. | Analogy still shows mapping lines and a marked break. | 1: unbounded analogy. 5: mapped and bounded. |
-| J7 | Retrieval present and spaced | At least 1 hold per 6 minutes; each a specific question at "understand" or above; "make sense?" does not count. | Holds of 6 to 8 s in `timing.json`; still during the hold shows the question without the answer. | 1: none, or recap only. 5: spaced holds with answers after. |
-| J8 | Learner generates, no monologue | At least 2 LEARNER explain-backs of 25 words or more with a causal connective; no EXPERT run over about 50 words (`validate_script.py` W38 warns on back-to-back EXPERT turns over 60 words, a hold counted at 0.357 s per word); LEARNER at least 25% of words; no LEARNER praise of EXPERT. | Speaker rail never shows one speaker for over 30 s. | 1: expert lecture with "right?" prompts. 5: LEARNER builds and repairs the model. |
+| J7 | Retrieval present and spaced | At least 1 hold per 6 minutes; each a specific question at "understand" or above; "make sense?" does not count. A hold that asks for the sentence just spoken counts as a recap, not as retrieval (L19), and a pause turn that goes on after its question counts as no hold (L17). | Holds of 6 to 8 s in `timing.json`; still during the hold shows the question without the answer. | 1: none, or recap only. 5: spaced holds with answers after. |
+| J8 | Learner generates, no monologue | At least 2 LEARNER explain-backs of 25 words or more with a causal connective; no EXPERT run over about 50 words (`validate_script.py` W38 warns on back-to-back EXPERT turns over 60 words, a hold counted at 0.357 s per word); LEARNER at least 25% of words; no LEARNER praise of EXPERT; the EXPERT confirms only what the LEARNER said in full, and answers a wrong claim with a narrowing question before any explanation (L20, L21). | Speaker rail never shows one speaker for over 30 s. | 1: expert lecture with "right?" prompts. 5: LEARNER builds and repairs the model. |
 | J9 | Coherence, no seductive details | Every turn serves its segment's `learningGoal`; flag trivia, anecdotes and history not needed for the mechanism. | Each still has one focal object tied to the spoken line; no decorative motion. | 1: several detours. 5: none. |
 | J10 | Artefacts force generation | `selftest.md` has 5 questions, at most 1 "remember"; cards are questions, not term clozes; `teachback.md` has a required-ideas list. Proxy test: give a fresh model only `transcript.md`; any self-test answer it can produce by copying one sentence marks that question as too shallow. | A retrieval card with an answer shows it only from its `answerAt` (build_manifest.py now requires one), after the hold. The final self-test card never shows an answer. | 1: missing or recall-only. 5: all specs met. |
 | J11 | No label contradicts the scene | Every comparison, "wrong versus right" or verdict label in the outline `visualPlan` and `scenes.json` agrees with what the hosts say at that moment, including scenario flags ("fixed fleet", "one point per server"): a WRONG chip on a scheme the episode calls fine for a fixed fleet, or a "one neighbour" banner after a server gets 2 points, fails. | At each compare, verdict, banner and chip still, the label is true of the frame and of the words. Prefer counts ("moves 9 of 12") to verdict words. `qc.py` `labels.counts` computes X-of-Y counts, server counts ("5 to 6" over a mod 3 / mod 4 table) and "fixed fleet" against two-row compare tables; the judge brief lists what it checked, and the judge checks the rest. | 1: a label states the opposite of the scene. 5: every label is true where it shows. |

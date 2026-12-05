@@ -35,7 +35,7 @@ Two hosts, fixed roles. Speaker ids, voices and colours live in `brief.json` and
 
 **Learner host.** Stands in for the learner. Knows what the learner knows (`brief.json` `learner.knows`) and nothing more. Does not know the concept. Brings the naive model and states it as a confident prediction. Asks why, how, what-if and compare questions before each key step. Explains back in her own words and gets one detail corrected. Is curious and a little sceptical. Never praises the expert. Never says "great question", "fascinating" or "you explain that so well".
 
-**Expert host.** Knows the concept and the sources. Socratic: answers in 1 to 3 sentences, then hands the turn back, often with a question. Breaks the misconception with a question before giving the right model. States where every analogy breaks. Corrects one detail after each explain-back. Never lectures for more than about 20 seconds. Says numbers only when they are in `facts.json`.
+**Expert host.** Knows the concept and the sources. Socratic: answers in 1 to 3 sentences, then hands the turn back, often with a question. Breaks the misconception with a question before giving the right model. States where every analogy breaks. Corrects one detail after each explain-back. Meets a wrong answer with a narrower question before any explanation, and confirms only what the learner host said in full (L20, L21). Never lectures for more than about 20 seconds. Says numbers only when they are in `facts.json`.
 
 The default voices were chosen on 2 Nov 2026 from a 30-voice audition: `Sulafat` (Warm) for the learner and `Iapetus` (Clear) for the expert. To choose other voices, see [gemini-tts.md](gemini-tts.md) section 4. The learner can rename the hosts or change voices in the brief. Keep one learner and one expert. Default names start with N and T because the speaker badge shows an initial: hosts called Ava and Ben gave badges "A" and "B" that clashed with servers A and B on the concept world (2 Nov 2026). When renaming, pick initials that no label in the world uses (avoid A to D).
 
@@ -63,6 +63,12 @@ The default voices were chosen on 2 Nov 2026 from a 30-voice audition: `Sulafat`
 - **S18 Thinking time in the core step.** Tag the ONE segment with the core mechanism step `coreSegment: true` in the outline. In it, at least one learner question gets `pause {kind: "predict"}` and `holdAfterMs` 7000 before the expert answers (or the expert asks the core question with that pause and the learner answers after the hold, as in consistent-hashing v4 t16), so the learner works the step themselves (E35). In other mechanism segments an instant answer only warns (W35).
 - **S19 Explain back before hearing it.** When the outline sets `explainBack: true` on a segment, the explain-back pause (`pause {kind: "explain-back"}`, `holdAfterMs` 7000 to 8000) sits on a turn BEFORE the host's explain-back turn, so the learner says it first and then hears it (E37).
 - **S20 No hollow causes.** In `mechanism` and `misconception` segments a "because" that repeats its claim fails (E27), and a mechanism segment needs one turn that pairs a cause (because, so, which means, if, when) with a number, a name or an example (E28).
+- **S21 The hold ends on the question (L17).** A turn with `pause` stops at its question mark. The host's guess, a hint or the answer goes in the turn after the hold. The validator warns (W22).
+- **S22 Vary the question form (L18).** Predict, explain why, find the flaw, apply to a new case, connect two ideas. The hold after the cold open is not another prediction.
+- **S23 Retrieval reaches back (L19).** A `retrieve` hold asks for an idea from an earlier segment, never the sentence just spoken, and does not announce itself.
+- **S24 Narrow, then re-test (L20, M10, M11).** A wrong learner answer gets at most two narrowing questions, then a short explanation, then the same idea on a new case.
+- **S25 Credit only what was said (L21).** "Exactly" only after a complete answer. A half-right answer gets "Not quite" and the gap.
+- **S26 One challenge to a right answer (L22, M12).** At `standard` and deeper, once per episode. Optional at `quick`.
 
 Signalling and coherence (V1, V2, V5) shape the script too, because `onScreen` and `visualPlan` are written here:
 
@@ -117,7 +123,7 @@ Rhythm (optional `rhythm` field): `anchor` for the 1 or 2 core segments, `dense`
 
 ## 5. brief.json
 
-Schema: `schemas/brief.schema.json`. Ask the learner only for what the request does not give. Defaults: `depth` and `minutes` from the one default in [depth.md](depth.md) section 2 (an explicit depth name in the request always wins), `learnerLevel` familiar, hosts from section 2, `audioMode` per-turn, model `gemini-3.8-flash-tts`. Set `learnerLevel` to `near-expert` when the concept sits next to what the learner already does (`learner.knows`), and to `novice` when they name it as new. Fill `learner.knows` and `learner.confusedBy` from the request ("I never got why the ring helps" goes in `confusedBy`). `learnerOutcome` is one thing the learner can do after watching. It becomes the retrieval question.
+Schema: `schemas/brief.schema.json`. Ask the learner only for what the request does not give. Defaults: `depth` and `minutes` from the one default in [depth.md](depth.md) section 2 (an explicit depth name in the request always wins), `learnerLevel` familiar, hosts from section 2, `audioMode` per-turn, model `gemini-3.8-flash-tts`. Set `learnerLevel` to `near-expert` when the concept sits next to what the learner already does (`learner.knows`), and to `novice` when they name it as new. Fill `learner.knows` and `learner.confusedBy` from the request ("I never got why the ring helps" goes in `confusedBy`). `learnerOutcome` is one thing the learner can do after watching. It becomes the retrieval question. `mode` is `full` (the default) or `fast` ([fast.md](fast.md)): set `fast` only when the request asks for a fast or rough episode, never to skip the judge of a full run. `mode: fast` with `depth: deep` fails (E50).
 
 ## 6. facts.json: the claim ledger
 
@@ -175,8 +181,12 @@ the turns already written for earlier segments, and the titles of later segments
   ("That part, the one that does X, is called Y."). If a host uses a term cold, the other host asks
   "What do you mean by Y?" in the next turn.
 - Pauses: on the hook's prediction question and on each retrieval question, set holdAfterMs 7000 and
-  pause {kind: predict | retrieve | explain-back, prompt: the question in at most 12 words}. The answer
-  comes in the next turn, never in the pause turn. One pause every 5 to 6 minutes.
+  pause {kind: predict | retrieve | explain-back, prompt: the question in at most 12 words}. The pause turn
+  ends on its question (S21). The answer, a guess or a hint comes in the next turn, never in the pause turn.
+  One pause every 5 to 6 minutes. A retrieve pause asks for an idea from an earlier segment, in a form
+  other than predict (S22, S23).
+- When the learner host is wrong or vague, the expert asks a narrower question first (at most two), then
+  explains, then tests the same idea on a new case (S24). "Exactly" only after a complete answer (S25).
 - The expert answers in 1 to 3 sentences, at most 45 words, then hands back.
 - Use only numbers that are in facts.json and list their ids in factIds. Say every number and position you put
   in onScreen (S17). End a worked case with its general rule, said aloud (S16).
@@ -238,7 +248,7 @@ Gemini 3.8 reads `text` verbatim (source: Google's speech generation guide, http
 | W20 | warning | Outline: more new terms than the depth allows |
 | E21 / W21 | error / warning | Depth rules: deep needs 2 or more check or selftest segments; a series part is at most 12 minutes; segment count per depth |
 | E22 | error | A turn has `pause` but `holdAfterMs` is under 3000 |
-| W22 | warning | A pause hold outside 6000 to 8000 ms (6000 to 15000 for `explain-back`); `holdAfterMs` without a `pause` cue; a pause turn without a question |
+| W22 | warning | A pause hold outside 6000 to 8000 ms (6000 to 15000 for `explain-back`); `holdAfterMs` without a `pause` cue; a pause turn without a question, or with words after its question (L17) |
 | E23 | error | No `retrieve` or `explain-back` pause (with a hold of 3000 ms or more) after the cold open |
 | W23 | warning | More than 6 minutes of episode (speech at 0.357 s per word, plus gaps and holds) since the start or the last pause |
 | W24 | warning | `learnerLevel` near-expert with a `plain` segment, or novice with no `plain` or `example` segment |
@@ -268,6 +278,7 @@ Gemini 3.8 reads `text` verbatim (source: Google's speech generation guide, http
 | E47 | error | No turn in a `misconception` segment shares two content words with the wrong belief in `outline.json` `misconception.statement` (else `facts.json` `misconceptions`). The longer lazy lesson "How does the mechanism work? For example, Alice says mechanism means a process because a step happens, so a result follows. That mechanism belief is not correct." fails E45, E46 and E47 (tests/test_w13a.py) |
 | E48 / W48 | error / warning | A turn states a number or a rule word (always, never, only, every time, guaranteed, must) and cites no `factIds`: an error for an EXPERT turn in a `mechanism`, `example` or `misconception` segment, a warning elsewhere and for learner turns (judge v6: the t08 collision rule had no source). Pause turns and explain-back turns are exempt |
 | W49 | warning | A turn says "always" or "never" with no scope words (with, in that, when, if, for a, under, unless, per ...); say where it holds ("with one point per server", "in that simulation"). Not counted (W14a): a question, a sentence about a named case (a server letter such as D, or "key 4"), and a same-input determinism statement ("the same name always gives the same number") |
+| E50 | error | `brief.json` has `mode: fast` with `depth: deep`. A deep series needs 5 or more sources and the judge: use `quick` or `standard`, several fast quick episodes, or `mode: full` ([fast.md](fast.md)) |
 | W38 | warning | Two or more EXPERT turns back to back with no LEARNER turn between (across segment boundaries too) total more than 60 words, counting each `holdAfterMs` on them as words at 0.357 s per word (an 8 s hold is 22 words). Insert a short learner turn or merge and cut (J8) |
 
 Run it after every edit to `script.json`, including the learner's edits in the redo loop.
@@ -291,7 +302,7 @@ New turn ids: when a split needs a new id, use the next free number (`t13`) and 
 
 ## 12. A good excerpt
 
-From `evals/files/sample-script.json` (hash maps). The learner predicts, the expert breaks it with a question, the learner finds the contradiction herself.
+From `evals/files/sample-script.json` (hash maps). The learner predicts, the expert breaks it with a narrowing question (M10) and does not give the answer, the learner finds the contradiction herself.
 
 ```json
 {"id": "t03", "speaker": "host", "text": "Okay, so you hash the key into a number, and that number is the slot. So every key gets its own private slot, and nothing ever shares. Right?", "onScreen": ["hash"], "kind": "prediction"},

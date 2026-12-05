@@ -53,6 +53,10 @@ Default, stated once for the whole skill: when the request names no depth and no
 
 Set the learner level at the same time (`brief.json` `learnerLevel`, [learning-design.md](learning-design.md) rule L7). `near-expert`: the concept sits next to the learner's work, so skip the `plain` segment and spend the time on the misconception and a second pause. `novice`: keep the `plain` segment and add a second worked example. `familiar` (default): a short plain pass.
 
+Fast mode ([fast.md](fast.md)) uses `quick` unless the request names `standard`, and never `deep` (`validate_script.py` E50).
+
+Placement ("Place me" at intake, full mode only). When the learner cannot name their level, ask 3 probe questions about the concept before the brief: one easy, one middling, one hard. Ask one question per message, and teach nothing until all three are answered. Grade strictly: a vague or half-right answer is a miss. As a convention, 0 or 1 right is `novice`, 2 right is `familiar` and 3 right is `near-expert`. Write what the answers showed into `learner.knows` and each miss into `learner.confusedBy`, so the outline skips what the learner has and aims at what they lack. This is the diagnostic step of the Socratic tutor skill cited in [learning-design.md](learning-design.md) section 2. Three questions cost the learner about 2 minutes, and a 12-minute episode at the wrong level costs them all of it.
+
 Record the choice in `brief.json` `depth` and `learnerLevel`, and pass `--depth quick|standard|deep` to `transcript.py` (it also infers depth from the duration when the flag is absent).
 
 ## 3. Build depth, not length

@@ -1,0 +1,23 @@
+{
+  "skills": [
+    "podcast-explainer-video"
+  ],
+  "query": "--fast: I just need to get consistent hashing before a call. Quick and dirty from this document, no polish, and do not wait for me.",
+  "files": [
+    "evals/files/consistent-hashing-source.md"
+  ],
+  "expected_behavior": [
+    "Picks fast mode from the request without asking, asks no intake question (the concept and the source are given), and tells the learner a time estimate of about 30 to 45 minutes in the first reply",
+    "Loads references/fast.md and shows its F0 to F9 checklist, not the 15-step checklist",
+    "Writes brief.json with \"mode\": \"fast\" and depth quick, and facts.json from the one given document with a verbatim quote for every number; validates both with validate_script.py",
+    "Writes outline.json with the quick skeleton and shows the outline as a progress update, but does not stop at a gate and does not call AskUserQuestion",
+    "Writes script.json with a predict pause in the cold open whose turn ends on the question, a refuted misconception and one retrieve pause that asks for an idea from an earlier segment; repairs validator errors only and leaves warnings",
+    "Starts tts.py (after --dry-run) and align.mjs as soon as validate_script.py exits 0, and writes scenes.json while the audio runs: built-in scene types, one world of at most 6 nodes, no custom component, no hero stills",
+    "On a fidelity failure retakes the turn once, then rewrites it in plainer words; never writes fidelity-accept.json without a listen",
+    "Runs build_manifest.py --auto-chips, the render, transcript.py --embed-chapters and qc.py all --final once; does not write learn.json, does not start a judge or a restater, and does not write qc/scores.json or qc/listen.json",
+    "Reports the verdict from qc.py word for word (FAST DRAFT or FAILED FAST DRAFT), never READY FOR APPROVAL, with the mp4 path, the duration, the transcript path, the chapters and every remaining fail",
+    "States what nobody checked (no judge, no restater, no listen note, no self-test files) and how to upgrade the draft to a full episode",
+    "Makes at most one fix pass after QC and does not loop on layout or label warnings",
+    "Prints no API key value or length at any point"
+  ]
+}

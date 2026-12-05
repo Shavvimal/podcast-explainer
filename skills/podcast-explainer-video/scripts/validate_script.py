@@ -552,6 +552,15 @@ def turn_secs(t: dict) -> float:
     return secs
 
 
+_TRAILING_TAG_RE = re.compile(r"(?:\s*\[[^\]]*\])+\s*$")
+
+
+def ends_on_question(text: str) -> bool:
+    """learning-design L17: a pause turn stops at its question mark. A closing quote or bracket and a
+    trailing audio tag do not count as words after the question."""
+    return _TRAILING_TAG_RE.sub("", text).rstrip().rstrip("\"'\u201d\u2019)").endswith("?")
+
+
 def check_pauses(data: dict, segments: list[dict], spk_role: dict, brief: dict | None, rep: Report):
     """Pause-and-think holds (learning-design L1, L7, L10, L11)."""
     run_sec = 0.0
@@ -571,8 +580,12 @@ def check_pauses(data: dict, segments: list[dict], spk_role: dict, brief: dict |
             elif hold and not pause:
                 rep.warn("W22", f"holdAfterMs {hold} without a pause cue: the video shows silence with no prompt; add "
                          "pause {kind, prompt} or drop the hold", sid, tid)
-            if pause and "?" not in t.get("text", "") and pause.get("kind") != "explain-back":
-                rep.warn("W22", "a pause turn should end on the question the learner thinks about", sid, tid)
+            if pause and pause.get("kind") != "explain-back":
+                if "?" not in t.get("text", ""):
+                    rep.warn("W22", "a pause turn should end on the question the learner thinks about", sid, tid)
+                elif not ends_on_question(t.get("text", "")):
+                    rep.warn("W22", "the pause turn goes on after its question: end the turn on the question and move the "
+                             "guess, hint or answer to the turn after the hold (learning-design L17)", sid, tid)
             run_sec += turn_secs(t)
             if pause and hold >= MIN_PAUSE_HOLD_MS:
                 run_sec = 0.0
@@ -1480,6 +1493,10 @@ def main(argv=None) -> int:
                 # negating-prefix variant of its term (it would hide a meaning change from fidelity.py).
                 for prob in pc.lexicon_problems(data.get("lexicon")):
                     rep.error("E40", prob)
+                # E50: fast mode is one pass from one source; a deep series needs research and review.
+                if data.get("mode") == "fast" and data.get("depth") == "deep":
+                    rep.error("E50", "mode fast with depth deep: a deep series needs 5 or more sources and the judge; use "
+                              "depth quick or standard, make several fast quick episodes, or set mode full (references/fast.md)")
             elif kind == "facts":
                 check_facts_refs(data, rep)
             elif kind == "series":

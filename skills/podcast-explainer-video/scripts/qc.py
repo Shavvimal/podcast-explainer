@@ -30,6 +30,11 @@ this build with finite scores in range, a reason per score, a recorded restater 
 rubric line at 8 or more, J1, J5, J7, J11 at 4 or more and no J below 3. The learner's listen note
 (qc/listen.json) is checked when present; gate 3 records it.
 
+Fast mode (brief.json "mode": "fast", references/fast.md): `all --final` is the one QC run. The
+automated checks keep their diagnostic strictness, the transcript, captions and library copy are
+verified as above, and the held-out question, the judge scores and the listen note are reported as
+skipped. The verdict is FAST DRAFT or FAILED FAST DRAFT, never READY FOR APPROVAL.
+
 Inputs: <slug>/episode.json (from build_manifest.py), <slug>/script.json, <slug>/scenes.json,
 <slug>/timing.json, <slug>/out/episode.mp4. Outputs go to <slug>/qc/: stills/, contact sheets,
 <command>.json, fidelity.json, and for `all` report.json, report.md, judge-brief.md,
@@ -1053,6 +1058,21 @@ def read_viewing(ep: Episode) -> tuple[str, str]:
     if v not in VIEWINGS:
         return "desktop", f"brief.json viewing {v!r} is not desktop or phone; using desktop"
     return v, ""
+
+
+MODES = ("full", "fast")
+FAST_SKIP = "fast mode (brief.json mode: fast): "
+
+
+def read_mode(ep: Episode) -> str:
+    """brief.json `mode`: full (default) or fast (references/fast.md). An unreadable brief or an
+    unknown value reads as full, the strict one."""
+    try:
+        brief = ep._load("brief.json") or {}
+    except QcError:
+        return "full"
+    m = brief.get("mode", "full") if isinstance(brief, dict) else "full"
+    return m if m in MODES else "full"
 
 
 def builtin_text(ep: Episode) -> dict:
@@ -2178,12 +2198,17 @@ def summary_link_problems(ep: Episode) -> list[str]:
     return out
 
 
-def final_checks(ep: Episode, build: dict) -> list[dict]:
-    """Delivery gate: a read-only verification of the build the judge scored (SKILL.md step 14)."""
+def final_checks(ep: Episode, build: dict, fast: bool = False) -> list[dict]:
+    """Delivery gate: a read-only verification of the build the judge scored (SKILL.md step 14).
+    fast (brief.json mode: fast, references/fast.md): the transcript, captions and library copy are
+    verified the same way; the learn/ files, the judge scores and the listen note are not part of a
+    fast draft and are reported as skipped, never as passed."""
     out = []
     # Non-negotiable 5: every finished episode has its transcript, captions and learn/ files.
-    need = [ep.dir / "transcript.md", ep.dir / "transcript.json", ep.dir / "captions.vtt", ep.dir / "captions.srt", ep.dir / "learn.json"]
-    need += [ep.dir / "learn" / n for n in ("selftest.md", "cards.csv", "teachback.md", "summary.md", "gaplog.md", "provenance.json")]
+    need = [ep.dir / "transcript.md", ep.dir / "transcript.json", ep.dir / "captions.vtt", ep.dir / "captions.srt"]
+    if not fast:
+        need += [ep.dir / "learn.json"]
+        need += [ep.dir / "learn" / n for n in ("selftest.md", "cards.csv", "teachback.md", "summary.md", "gaplog.md", "provenance.json")]
     missing = [str(p.relative_to(ep.dir)) for p in need if not p.is_file()]
     stale = provenance_problems(ep)
     start = {t["id"]: t["startMs"] for t in (ep.timing or {}).get("turns", [])}
@@ -2195,11 +2220,12 @@ def final_checks(ep: Episode, build: dict) -> list[dict]:
         except json.JSONDecodeError:
             rec = None
     stale += delivery_problems(ep, rec)
-    stale += library_learn_problems(ep)
-    stale += summary_link_problems(ep)
+    if not fast:
+        stale += library_learn_problems(ep)
+        stale += summary_link_problems(ep)
     if rec is None:
         stale.append("no library/index.json record")
-    else:
+    elif not fast:
         if not rec.get("learn"):
             stale.append("learn files not registered in library/index.json")
         bad = [x.get("turn") for x in (rec.get("selfTest") or []) + (rec.get("cards") or [])
@@ -2208,9 +2234,18 @@ def final_checks(ep: Episode, build: dict) -> list[dict]:
             stale.append(f"self-test/card times differ from timing.json (first {bad[0]}): rerun learn.py")
     out.append(check("final.artefacts", "fail" if missing or stale else "pass",
                      "; ".join(([("missing: " + ", ".join(missing))] if missing else []) + stale)
-                     or "transcript, captions, library copy, mp4 sidecars and learn/ files exist, are registered, match their recorded "
-                        "digests and what transcript.py renders now from the current script, timing and learn.json",
-                     "write learn.json, run learn.py, then transcript.py --embed-chapters, then qc.py all and re-judge" if missing or stale else ""))
+                     or ("transcript, captions, library copy and mp4 sidecars exist, are registered, match their recorded digests and "
+                         "what transcript.py renders now from the current script and timing; a fast draft has no learn/ files" if fast else
+                         "transcript, captions, library copy, mp4 sidecars and learn/ files exist, are registered, match their recorded "
+                         "digests and what transcript.py renders now from the current script, timing and learn.json"),
+                     ("" if not (missing or stale) else
+                      "run transcript.py --embed-chapters, then qc.py all --final" if fast else
+                      "write learn.json, run learn.py, then transcript.py --embed-chapters, then qc.py all and re-judge")))
+    if fast:
+        up = "to get scores, upgrade the episode to full mode (references/fast.md section 7)"
+        out.append(check("judge.scores", "skip", FAST_SKIP + "no judge and no restater ran, so nothing scored this video", up))
+        out.append(check("audio.listen", "skip", FAST_SKIP + "no listen note was asked for", up))
+        return out
     sp = ep.qc / "scores.json"
     if not sp.is_file():
         out.append(check("judge.scores", "fail", "no qc/scores.json",
@@ -2310,6 +2345,10 @@ def held_out_overlap(ep: Episode, item: dict) -> dict:
     return {"question": round(best_q, 2), "answer": round(best_a, 2), "where": where}
 
 
+FAST_VERDICT_PASS = "FAST DRAFT (checks pass; not judged, no listen note, no learn/ files)"
+FAST_VERDICT_FAIL = "FAILED FAST DRAFT (a check failed; not judged)"
+
+
 def held_out_check(ep: Episode, final: bool) -> list[dict]:
     """R05: the restate brief's new case is the ONE learn.json selfTest item marked heldOut: true, at
     transfer or apply level, and neither its question nor its answer may already be in the video."""
@@ -2348,16 +2387,18 @@ def held_out_check(ep: Episode, final: bool) -> list[dict]:
                   f"{ov['question']:.0%}, answer {ov['answer']:.0%}): {it['question'][:80]}")]
 
 
-def write_reports(ep: Episode, checks: list[dict], build: dict | None = None, final: bool = False) -> dict:
+def write_reports(ep: Episode, checks: list[dict], build: dict | None = None, final: bool = False, fast: bool = False) -> dict:
     ep.qc.mkdir(parents=True, exist_ok=True)
     summary = {s: sum(1 for c in checks if c["status"] == s) for s in ("pass", "warn", "fail", "skip")}
     result = "FAIL" if summary["fail"] else "PASS"
-    verdict = ("READY FOR APPROVAL" if final and result == "PASS" else
+    verdict = (FAST_VERDICT_PASS if fast and result == "PASS" else
+               FAST_VERDICT_FAIL if fast else
+               "READY FOR APPROVAL" if final and result == "PASS" else
                "FAILED DRAFT (show only for diagnosis)" if final else
                "checks " + result + " (not a delivery verdict: judge only a final mp4, after learn.py and "
                "transcript.py --embed-chapters; then qc.py all --final)")
     report = {"slug": ep.slug, "createdAt": dt.datetime.now().isoformat(timespec="seconds"), "mp4": str(ep.mp4),
-              "build": build, "final": final, "verdict": verdict,
+              "build": build, "final": final, "mode": "fast" if fast else "full", "verdict": verdict,
               "checks": checks, "summary": summary, "result": result}
     (ep.qc / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     lines = [f"# QC report: {ep.slug}", "", f"Result: **{report['result']}** ({summary['pass']} pass, {summary['warn']} warn, {summary['fail']} fail, {summary['skip']} skip). Created {report['createdAt']}.", "",
@@ -2367,7 +2408,8 @@ def write_reports(ep: Episode, checks: list[dict], build: dict | None = None, fi
     for c in checks:
         cell = lambda s: s.replace("|", "\\|").replace("\n", " ")
         lines.append(f"| {c['id']} | {c['status'].upper()} | {cell(c['detail'])} | {cell(c['fix'])} |")
-    lines += ["", "Any FAIL blocks gate 3. Warnings are judge inputs.", ""]
+    lines += ["", "Fast mode has no gate and no judge: fix a FAIL once, or report it with the video (references/fast.md)." if fast
+              else "Any FAIL blocks gate 3. Warnings are judge inputs.", ""]
     (ep.qc / "report.md").write_text("\n".join(lines), encoding="utf-8")
     return report
 
@@ -2605,7 +2647,9 @@ def main(argv=None) -> int:
             p.add_argument("--skip-stills", action="store_true", help="skip stills and contact sheets")
             p.add_argument("--final", action="store_true",
                            help="read-only delivery check of the judged build: chapters, transcript and learn files built "
-                                "from the current script and timing, and a valid qc/scores.json for this build")
+                                "from the current script and timing, and a valid qc/scores.json for this build. With "
+                                "brief.json mode fast it is the one check of a fast draft: no learn files, no scores, "
+                                "verdict FAST DRAFT")
     p = sub.add_parser("save-reply", help="store a reviewer's reply as received, with its sha256 (qc/replies/<kind>.md)",
                        description="Store the judge's or restater's reply as received (the text of the agent's final message, "
                                    "from --file or stdin) in qc/replies/<kind>.md and record its sha256 at storage time in "
@@ -2623,17 +2667,23 @@ def main(argv=None) -> int:
         print(f"qc.py: error: {e}", file=sys.stderr)
         return 1
     ep.final = bool(getattr(args, "final", False))
+    # Fast mode (references/fast.md): --final is the one QC run of a fast draft. The checks keep their
+    # diagnostic strictness (a warning stays a warning), and the verdict says FAST DRAFT, never READY.
+    fast = args.cmd == "all" and ep.final and read_mode(ep) == "fast"
+    if fast:
+        ep.final = False
     funcs = {"probe": lambda: safe(probe, "probe", ep), "captions": lambda: safe(captions, "captions", ep),
              "coverage": lambda: safe(coverage, "coverage", ep), "audio": lambda: safe(audio_checks, "audio", ep),
              "stills": lambda: safe(stills, "stills", ep, getattr(args, "from_remotion", False))}
     if args.cmd == "all":
         checks = funcs["probe"]() + safe(freshness, "build", ep) + funcs["audio"]() + funcs["captions"]() + funcs["coverage"]()
-        checks += held_out_check(ep, ep.final)
+        checks += ([check("brief.heldout", "skip", FAST_SKIP + "a fast draft has no held-out question", "")] if fast
+                   else held_out_check(ep, ep.final))
         checks += [check("stills", "skip", "--skip-stills", "")] if args.skip_stills else funcs["stills"]()
         build = build_identity(ep)
-        if ep.final:
-            checks += final_checks(ep, build)
-        result = write_reports(ep, checks, build, ep.final)
+        if ep.final or fast:
+            checks += final_checks(ep, build, fast)
+        result = write_reports(ep, checks, build, ep.final, fast)
         brief = write_judge_brief(ep, build)
         restate = write_restate_brief(ep)
         result["judgeBrief"] = str(brief)

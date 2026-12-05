@@ -26,6 +26,8 @@ The judge scores the finished deliverable, so everything that goes into it is ma
 6. Final verification (step 14). Run `qc.py all --final`. It never changes the reviewed deliverable (mp4, transcript, captions, library copy, `learn/` files, `qc/scores.json`); it refreshes the QC outputs (`report.json`, `report.md`, both briefs, stills re-extracted from the same mp4) and checks the judged build. Its verdict is "READY FOR APPROVAL" only when every check passes; otherwise gate 3 shows a "FAILED DRAFT (diagnosis only)".
 7. Gate 3: the learner watches and listens; their listen note goes into `qc/listen.json` (section 6).
 
+Fast mode (`brief.json` `mode: fast`, [fast.md](fast.md)) has one QC run: `qc.py all --final`, after `transcript.py --embed-chapters`. The automated checks run with diagnostic strictness, so a check that fails only under `--final` stays a warning. `final.artefacts` verifies the transcript, the captions and the library copy, and expects no `learn/` files. `brief.heldout`, `judge.scores` and `audio.listen` are reported as `skip`, never as `pass`. The verdict is "FAST DRAFT (checks pass; not judged, no listen note, no learn/ files)" or "FAILED FAST DRAFT (a check failed; not judged)", and `qc/report.json` carries `"mode": "fast"`. No judge, no restater and no gate 3 follow. `qc.py` still writes both briefs, so an upgrade to full mode ([fast.md](fast.md) section 7) starts from them.
+
 Build identity, stated once here and once in SKILL.md: `build.id` is a digest over `script.json`, `scenes.json`, `timing.json`, `episode.json`, `audio/episode.wav`, `facts.json`, `outline.json`, `learn.json`, the generated `learn/` files (`selftest.md`, `teachback.md`, `cards.csv`, `cards.md`, `summary.md`; not `gaplog.md`, which the learner edits), `transcript.json`, `delivery.json`, the resolved glossary, a canonical digest of the review fields of `brief.json` (viewing, depth, minutes, targetMinutes, learnerLevel, lexicon, learnerOutcome, coreMessage) together with the designated held-out item (R04: a change of viewing changes the readability reference, so it is a new build), and the final mp4 (chapters included). A change to any of them is a new build, and scores for another build do not count.
 
 ## 2. Automated checks (`qc.py`)
@@ -135,9 +137,9 @@ Score 1 to 10 on each line. Every line needs 8 or more to pass. Be a harsh revie
 
 | # | Dimension | 10 looks like | 5 looks like |
 |---|---|---|---|
-| 1 | Hook | The first 20 s pose a concrete puzzle and the learner makes a prediction | Opens with a definition or a welcome line |
+| 1 | Hook | The first 20 s pose a concrete puzzle and ask the learner to predict; no host guesses the answer | Opens with a definition or a welcome line |
 | 2 | Concept lands | The restate agent (section 5) states the core mechanism and answers the retrieval question correctly | The restate agent names the topic but not the mechanism |
-| 3 | Pedagogy | Deep learner questions before key steps, misconception voiced and broken, explain-backs, no praise or filler | Expert monologue with "right" and "exactly" from the learner |
+| 3 | Pedagogy | Deep learner questions before key steps, misconception named as wrong and broken, no wrong answer in a host's voice, explain-backs, no praise or filler | Expert monologue with "right" and "exactly" from the learner |
 | 4 | Visual matches words | Every spoken claim has a visible state change on its word; one persistent concept world | Visuals decorate; slides reset per segment |
 | 5 | Readability | All text at or above 28 px and readable on the reference sheet for `brief.json` `viewing` (desktop: `contact-sheet-720-NN.png`, 1280 px frames; phone: `contact-sheet-phone.png`, 360 px, where text under 36 px at 1080p or a grid over 8 cells per row is a blocker), nothing clipped | Small labels, a 12-cell grid row, text overlaps during swaps |
 | 6 | Accuracy | Every number on screen and in speech traces to `facts.json`; negations match their quotes; illustrative data labelled | One number or negation wrong |

@@ -1,6 +1,6 @@
 {
   "name": "podcast-explainer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Two-host podcast-style explainer videos from a topic, document or URL: a sourced claim ledger, a validated dialogue script with pause-and-think holds, per-turn Gemini TTS, a Remotion render with one persistent concept diagram, an independent QC judge, and a searchable transcript library with flashcards and a self-test.",
   "author": {
     "name": "Shav Vimalendiran",

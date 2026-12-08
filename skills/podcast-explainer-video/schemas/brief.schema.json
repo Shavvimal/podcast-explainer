@@ -161,6 +161,15 @@
       "minimum": 1,
       "maximum": 40
     },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "full",
+        "fast"
+      ],
+      "default": "full",
+      "description": "full: the 15-step workflow with three human gates, the judge and the learn/ files. fast: one pass with no gate, no judge and no learn/ files, for a one-off rough episode (references/fast.md); qc.py all --final then gives the verdict FAST DRAFT. Not allowed with depth deep (validate_script.py E50)."
+    },
     "depth": {
       "type": "string",
       "enum": [

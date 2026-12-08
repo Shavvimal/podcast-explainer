@@ -98,17 +98,17 @@
         },
         "to": {
           "turn": "t01",
-          "word": "How?"
+          "word": "How"
         }
       },
       "props": {
         "kicker": "Podcast explainer",
         "title": "How a hash map works",
         "subtitle": "a million entries, the speed of ten",
-        "question": "Is it just scanning really fast?",
+        "question": "How can a lookup stay that fast?",
         "questionAt": {
           "turn": "t01",
-          "word": "How?"
+          "word": "How"
         }
       }
     },
@@ -118,7 +118,7 @@
       "anchor": {
         "from": {
           "turn": "t01",
-          "word": "How?"
+          "word": "How"
         },
         "to": {
           "turn": "t05",
@@ -130,15 +130,21 @@
           {
             "at": {
               "turn": "t01",
-              "word": "scanning"
+              "word": "lookup"
             },
             "reveal": [
               "key"
             ],
             "focus": [
               "key"
-            ],
-            "note": "Guess: it scans really fast"
+            ]
+          },
+          {
+            "at": {
+              "turn": "t02",
+              "word": "scanning"
+            },
+            "note": "Common mistake: it scans really fast"
           },
           {
             "at": {

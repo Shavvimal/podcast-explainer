@@ -41,7 +41,7 @@ brief.json -> facts.json -> outline.json -> script.json -> scenes.json -> audio 
   sourced facts, or carries an "Example data" label. The validator fails a script that states a number from
   memory.
 - **Understanding, not fluency.** A prediction pause in the cold open, one retrieval pause every 5 to 6
-  minutes, an explain-back before the host explains, a misconception voiced then broken. The validator
+  minutes, an explain-back before the host explains, a misconception named as wrong, then broken. No host voices a wrong guess for a later turn to correct. The validator
   hard-fails a script that skips them.
 - **One persistent concept world.** Each spoken claim gets a visible state change in one diagram that lives
   for the whole episode. Cards appear only for the title, the recap and the self-check.
@@ -55,6 +55,11 @@ brief.json -> facts.json -> outline.json -> script.json -> scenes.json -> audio 
 
 Three depths: `quick` (about 6 minutes, 5 segments), `standard` (about 12 minutes, 8 segments) and `deep`
 (20 to 35 minutes as 2 or 3 parts, 5 or more sources, 3 per load-bearing claim).
+
+Two modes. `full` is everything above. `fast` (say "--fast" or "quick and dirty") makes a rough one-off
+episode in one pass: no gates, no judge and no `learn/` files, with the same sourced facts and the same
+teaching moves in the script. `qc.py` gives it the verdict `FAST DRAFT`, never `READY FOR APPROVAL`. A fast
+draft can become a full episode later without new audio.
 
 ## Requirements
 
@@ -121,8 +126,11 @@ Ask Claude in a project folder:
 
 > Where did we explain why the ring moves only 1/N of the keys?
 
+> --fast: I just need the idea of consistent hashing from this document. Quick and dirty, do not wait for me.
+
 The skill asks at most one intake question, writes `explainers/<slug>/brief.json`, and stops at each gate
-with the evidence and the options, recommended option first. Episodes land in `explainers/<slug>/`, the
+with the evidence and the options, recommended option first. In fast mode it does not stop: it ends with the
+video, the `FAST DRAFT` verdict and the list of what nobody checked. Episodes land in `explainers/<slug>/`, the
 library in `explainers/library/`, and the learner's work in `explainers/<slug>/learn/`.
 
 To run the scripts without Claude, every one has a `--help` and a docstring. The entry point for the whole

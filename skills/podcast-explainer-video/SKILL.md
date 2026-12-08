@@ -1,6 +1,6 @@
 ---
 name: podcast-explainer-video
-description: Makes a two-host podcast-style explainer video that helps one learner understand a concept, then files it in a searchable library with self-test material. A learner host asks deep why and how questions and an expert host breaks a common misconception. The skill writes a sourced claim ledger, an outline and a validated dialogue script with pause-and-think holds, then makes per-turn Gemini TTS audio (gemini-3.8-flash-tts), word timing and a Remotion video with one persistent concept diagram, captions, a speaker highlight and pause cues. It checks the MP4 with qc.py and an independent judge, and writes a timestamped transcript, captions, chapters, flashcards and a self-test. Use it when the user asks for an explainer video, a podcast video, a two-host or dialogue explanation, "help me understand X" as a video, a deep dive in parts, a video from a document or URL, Remotion plus Gemini TTS work on such an episode, redoing one segment, or finding where a past episode explained something.
+description: Makes a two-host podcast-style explainer video that helps one learner understand a concept, then files it in a searchable library with self-test material. A learner host asks deep why and how questions and an expert host breaks a common misconception. The skill writes a sourced claim ledger, an outline and a validated dialogue script with pause-and-think holds, then makes per-turn Gemini TTS audio, word timing and a Remotion video with one persistent concept diagram, captions, a speaker highlight and pause cues. It checks the MP4 with qc.py and an independent judge, and writes a timestamped transcript, captions, chapters, flashcards and a self-test. Use it when the user asks for an explainer video, a podcast video, a two-host or dialogue explanation, "help me understand X" as a video, a fast or rough draft ("--fast"), a deep dive in parts, a video from a document or URL, Remotion plus Gemini TTS work on such an episode, redoing one segment, or finding where a past episode explained something.
 ---
 
 # Podcast explainer video
@@ -24,11 +24,23 @@ PROJECT="/absolute/path/to/project"                  # the folder that holds exp
 4. **Every claim sourced.** Every number traces to `facts.json` with a verbatim quote, or to arithmetic on sourced facts, or carries an "Example data" label. Never state a number from memory.
 5. **Searchable transcript always written.** Every finished episode gets `transcript.md`, captions, chapters, a library record and the `learn/` files, even when the learner skips gate 3 feedback.
 6. **Measured audio is the clock.** Never type a duration, frame count or millisecond time by hand. Times come from `timing.json` through `build_manifest.py`.
-7. **Understanding, not fluency.** Plain meaning before any term, a prediction pause in the cold open, one retrieval pause every 5 to 6 minutes, a misconception voiced and broken. A smooth video that only feels clear fails ([references/learning-design.md](references/learning-design.md)).
+7. **Understanding, not fluency.** Plain meaning before any term, a prediction pause in the cold open, one retrieval pause every 5 to 6 minutes, a misconception named as wrong and broken. A smooth video that only feels clear fails ([references/learning-design.md](references/learning-design.md)).
 8. **Every spoken claim gets a visible state change** in one persistent concept world. Cards only for title, recap and check.
 9. **The judge is not the builder.** A separate read-only agent scores the video from `qc/judge-brief.md`, and a fresh blind agent restates the concept from `qc/restate-brief.md` alone (delivered-mp4 frames and canonical spoken text, nothing else).
 10. **Gemini `gemini-3.8-flash-tts`** on the Gemini Developer API. Fallback `gemini-3.8-flash-lite-tts`. Never the Cloud Text-to-Speech API. Never `gemini-3.1-flash-tts-preview` (shutdown listed for 17 Nov 2026).
 11. **The learner's own self-test is the final measure.** Structure checks, the judge and the restater are proxies. After gate 3, the learner answers `learn/selftest.md`; record their score and misses in `learn/gaplog.md` or `qc/learning.json`.
+12. **No host states a wrong answer.** No host says a false claim, a wrong guess or a wrong prediction as their own view, not even to be corrected later: a learner who is new to the topic can keep it. The learner predicts in the hold, and no host guesses for them. A common wrong idea is called wrong in the turn that states it, on screen too (rule L23 in [references/learning-design.md](references/learning-design.md)).
+
+Fast mode keeps rules 1, 2, 4, 5 (without `learn/`), 6, 7, 10 and 12. It has no gates (of rule 3 only "no paid TTS before a validator PASS" stays), simpler scenes than rule 8 asks for, no judge (rule 9) and no self-test record (rule 11). [references/fast.md](references/fast.md) section 2 lists every difference.
+
+## Mode: full or fast
+
+| Mode | Use when | Stops for the learner | Review | Verdict |
+|---|---|---|---|---|
+| `full` (default) | The learner will keep or share the episode, or wants to learn the concept properly | 3 gates | Judge, blind restater, up to 3 fix rounds, the learner's self-test | READY FOR APPROVAL |
+| `fast` | "--fast", "quick and dirty", "rough", "no polish", "on the spot", "do not wait for me": a one-off, to get the idea now | None | The scripts only | FAST DRAFT |
+
+Pick the mode before anything else. A mode word in the request decides. "Quick" alone names a depth, not a mode. When the request shows no mode, ask (intake question 1): a full run started by mistake costs the learner hours, a fast one costs them the polish, and the question costs one word. In fast mode, write `"mode": "fast"` in `brief.json`, load [references/fast.md](references/fast.md) and follow its checklist instead of the one below: no gates, no judge, no `learn/` files, about 30 to 45 minutes for a `quick` episode (a planning number, fast.md section 5).
 
 ## Depth and the intake questions
 
@@ -42,15 +54,18 @@ Depth precedence: an explicit depth name in the request (quick, standard, deep) 
 
 Intake flow. Take everything the request already says. Then ask with one AskUserQuestion call, at most these, and only the ones the request leaves open:
 
-1. **Depth** (quick / standard / deep), recommended option from the table above.
-2. **Learner level** for this concept: `novice`, `familiar` (default) or `near-expert`. `near-expert` skips the plain pass (rule L7).
-3. **Source**, only when the concept or the source is unclear: a document path, a URL, or "research it".
+1. **Mode** (full / fast), only when the request shows none. Recommend `fast` for a one-off and `full` for an episode to keep.
+2. **Depth** (quick / standard / deep), recommended option from the table above. Fast mode: `quick` unless the request names `standard`.
+3. **Learner level** for this concept: `novice`, `familiar` (default), `near-expert`, or "Place me". `near-expert` skips the plain pass (rule L7). "Place me" (full mode only) runs the 3-question placement in [references/depth.md](references/depth.md) section 2 before the brief.
+4. **Source**, only when the concept or the source is unclear: a document path, a URL, or "research it".
+
+Fast mode asks nothing when the request gives the concept and the source.
 
 Then write the brief. Details: [references/depth.md](references/depth.md).
 
 ## Workflow
 
-Copy this checklist into the first reply and tick it as you go. On multi-step work, start each reply with the state: "Step 5 of 15 done: script.json passes. Next: scenes."
+Full mode. (Fast mode: the checklist in [references/fast.md](references/fast.md) section 3.) Copy this checklist into the first reply and tick it as you go. On multi-step work, start each reply with the state: "Step 5 of 15 done: script.json passes. Next: scenes."
 
 ```text
 Episode <slug> progress
@@ -80,9 +95,9 @@ Episode <slug> progress
 
 **Step 3, outline, GATE 1.** Write `outline.json` with the outline prompt ([references/script.md](references/script.md) section 7) and the skeleton for the depth ([references/learning-design.md](references/learning-design.md) sections 5 to 7). Roles come from the single enum in `schemas/common.schema.json`. Validate it, then stop at gate 1.
 
-**Step 4, dialogue.** Write `script.json` segment by segment with the dialogue prompt ([references/script.md](references/script.md) section 8). Plain words first, the term after. The cold-open question gets `holdAfterMs: 7000` and `pause: {kind: "predict", prompt}`; each retrieval question gets a `retrieve` pause.
+**Step 4, dialogue.** Write `script.json` segment by segment with the dialogue prompt ([references/script.md](references/script.md) section 8). Plain words first, the term after. The cold-open question gets `holdAfterMs: 7000` and `pause: {kind: "predict", prompt}`; each retrieval question gets a `retrieve` pause. A pause turn ends on its question, and a retrieval question reaches back to an earlier segment (rules L17 to L22 in [references/learning-design.md](references/learning-design.md): the Socratic turns). No host guesses the answer after a hold, and no host states the misconception as their own view: the turn that states it calls it wrong (rule L23).
 
-**Step 5, validate.** Run `validate_script.py`. If it exits 1, make the smallest repair (section 11 of script.md) and run it again. After 3 failed repairs, show the learner the numbered problems and ask. Fix cheap warnings (W12, W14, W15, W23, W25). The `length:` line predicts the final audio (words x 0.357 s + holds + 250 ms gaps + 600 ms segment tails + lead); more than 15% over the target is E39 and blocks TTS, more than 8% is W39: cut words before paying for audio.
+**Step 5, validate.** Run `validate_script.py`. If it exits 1, make the smallest repair (section 11 of script.md) and run it again. After 3 failed repairs, show the learner the numbered problems and ask. Fix every W51 (a host states a wrong answer or a guess), then the cheap warnings (W12, W14, W15, W22, W23, W25). The `length:` line predicts the final audio (words x 0.357 s + holds + 250 ms gaps + 600 ms segment tails + lead); more than 15% over the target is E39 and blocks TTS, more than 8% is W39: cut words before paying for audio.
 
 **Step 6, scenes, GATE 2.** Write `scenes.json` with [references/visuals.md](references/visuals.md) (schema in [references/manifest.md](references/manifest.md)). For a list-like concept, decide on the route recall pass with [references/memory-palace.md](references/memory-palace.md); its rule is "use narrowly": switch it on only when the concept has 4 to 9 discrete parts whose order the learner must recall. Build with `--placeholder-timing`, render three hero stills (hook, hardest mechanism moment, ending), then stop at gate 2.
 
@@ -100,7 +115,7 @@ Episode <slug> progress
 
 **Build identity.** `build.id` in `qc/report.json` is a digest over `script.json`, `scenes.json`, `timing.json`, `episode.json`, `audio/episode.wav`, `facts.json`, `outline.json`, `learn.json`, the generated `learn/` files (not `gaplog.md`), `transcript.json`, `delivery.json`, the resolved glossary, the review fields of `brief.json` (viewing, depth, minutes, targetMinutes, learnerLevel, lexicon, learnerOutcome, coreMessage) with the held-out item, and the final mp4 (chapters included). Scores bind to it, so they must be made on the finished deliverable, never before step 12.
 
-**Step 14, final QC, GATE 3.** Run `qc.py all --final`. It never changes the reviewed deliverable (mp4, transcript, captions, library copy, `learn/` files, `qc/scores.json`); it refreshes the QC outputs (report, briefs, stills from the same mp4) and checks the judged build. Its verdict is "READY FOR APPROVAL" only when every check passes: chapters in the mp4; every transcript, caption, library and sidecar file equal to its `delivery.json` digest and to what `transcript.py` renders now; `learn/` files built from the current script, timing and `learn.json` (digests); a designated held-out question the video does not already ask or answer; and a valid `qc/scores.json` for this build (finite scores in range, reasons citing real turns and times, both replies verbatim, the restater's answers with citations). Otherwise show the episode as "FAILED DRAFT (diagnosis only)". Show the mp4 path, duration, rubric scores, the restate agent's summary, chapters with mm:ss, the `learn/` paths, and the turns with a fidelity warning. The judge cannot listen: ask the learner, in the gate question, whether they heard clicks, voice drift or a misread word, and write their answer to `qc/listen.json` (`{build, listener, problems: [], note}`) before "Ship it"; `qc.py all --final` then checks it too.
+**Step 14, final QC, GATE 3.** Run `qc.py all --final`. It never changes the reviewed deliverable (mp4, transcript, captions, library copy, `learn/` files, `qc/scores.json`); it refreshes the QC outputs (report, briefs, stills from the same mp4) and checks the judged build. Its verdict is "READY FOR APPROVAL" only when every check passes: chapters in the mp4; every transcript, caption, library and sidecar file equal to its `delivery.json` digest and to what `transcript.py` renders now; `learn/` files built from the current script, timing and `learn.json` (digests); a designated held-out question the video does not already ask or answer; and a valid `qc/scores.json` for this build (finite scores in range, reasons citing real turns and times, both replies verbatim, the restater's answers with citations). Otherwise show the episode as "FAILED DRAFT (diagnosis only)". Show the mp4 path, duration, rubric scores, the restate agent's summary, chapters with mm:ss, the `learn/` paths, and the turns with a fidelity warning. The judge cannot listen: ask the learner, in the gate question, whether they heard clicks, voice drift or a misread word, and write their answer to `qc/listen.json` (`{build, listener, problems: [], note}`) before "Ship it"; `qc.py all --final` then checks it too. When the learner then takes `learn/selftest.md` in the conversation, run it as a Socratic session: one question at a time, strict grading, a narrower question before any answer ([references/learning-design.md](references/learning-design.md) section 8.6).
 
 **Step 15, redo loop.** Redo one segment with [references/qc.md](references/qc.md) section 7: edit its turns, validate, `tts.py --segment`, `align.mjs --only` for every turn `tts.py` reports as changed, rebuild, render, `qc.py all`, `learn.py`, `transcript.py --embed-chapters`, `qc.py all`, re-judge, then `qc.py all --final`. Do not regenerate other segments.
 
@@ -136,7 +151,7 @@ At each gate, show the evidence, then ask with AskUserQuestion. If AskUserQuesti
 | 11 | `cd "$PROJECT" && python3 "$SKILL/scripts/qc.py" all --workspace explainers --slug <slug>` (`probe`, `stills`, `captions`, `coverage`, `audio` run one part; `--mp4`, `--remotion-dir`, `--from-remotion` source preview, `--skip-stills`, `--json`) |
 | 12 | `cd "$PROJECT" && python3 "$SKILL/scripts/learn.py" --workspace explainers --slug <slug>` (`--json`), then `cd "$PROJECT" && python3 "$SKILL/scripts/transcript.py" --workspace explainers --slug <slug> --embed-chapters --tags a,b` (`--mp4`, `--date`); deep series part: add `--series <series-id> --part <N> --depth deep` |
 | 13 | `cd "$PROJECT" && python3 "$SKILL/scripts/qc.py" all --workspace explainers --slug <slug>` on the final mp4, then the restater, then the judge; store each reply: `cd "$PROJECT" && python3 "$SKILL/scripts/qc.py" save-reply --workspace explainers --slug <slug> --kind restate\|judge --file <reply.md>` (or stdin) |
-| 14 | `cd "$PROJECT" && python3 "$SKILL/scripts/qc.py" all --workspace explainers --slug <slug> --final`; deep series: `cd "$PROJECT" && python3 "$SKILL/scripts/validate_script.py" explainers/<series-id>/series.json --final` |
+| 14 | `cd "$PROJECT" && python3 "$SKILL/scripts/qc.py" all --workspace explainers --slug <slug> --final` (with `brief.json` `mode: fast` the same command is the one check of a fast draft, verdict FAST DRAFT); deep series: `cd "$PROJECT" && python3 "$SKILL/scripts/validate_script.py" explainers/<series-id>/series.json --final` |
 | search | `cd "$PROJECT" && python3 "$SKILL/scripts/search.py" "query" --library explainers/library` (`--list`, `--open --hit N --dry-run`, `--slug`, `--tag`, `--engine auto\|rg\|bm25`, `--limit`, `--json`) |
 | export | `cd "$PROJECT" && python3 "$SKILL/scripts/export_delivery.py" --workspace explainers --slug <slug> --to "<DIR>"` (`--force`, `--allow-broken-links`, `--json`): the complete delivery as a portable folder with relative links and `export.json` digests ([references/library.md](references/library.md) section 14). Deep series: `--series explainers/<series-id>/series.json` exports every part, the series folder and an `index.md` |
 
@@ -153,7 +168,8 @@ Search with `rg "the phrase" explainers/library` (works at once), or `cairn sear
 | Path | What it holds | Read when |
 |---|---|---|
 | [references/script.md](references/script.md) | Personas, pedagogy rules, role table, brief and facts, outline and dialogue prompts, TTS text rules, validator codes, repair loop | Steps 1 to 5 |
-| [references/learning-design.md](references/learning-design.md) | Rules L1 to L16, moves M1 to M9, segment skeletons per depth, `learn/` artefacts, judge rubric J1 to J11 | Steps 3, 4, 12, 13 |
+| [references/learning-design.md](references/learning-design.md) | Rules L1 to L23 (L17 to L22: the Socratic turns; L23: no wrong answer in a host's voice), moves M1 to M12, segment skeletons per depth, `learn/` artefacts, the self-test session, judge rubric J1 to J11 | Steps 3, 4, 12, 13, and the self-test after gate 3 |
+| [references/fast.md](references/fast.md) | Fast mode: what it keeps and drops, the F0 to F9 checklist, scene rules, time, the report, the upgrade to full | Whenever the mode is `fast` |
 | [references/depth.md](references/depth.md) | Depth ladder, picking a depth, research for deep, series split, rungs | Step 1 and any episode longer than quick |
 | [references/gemini-tts.md](references/gemini-tts.md) | Models, request shape, voices, limits, cost, holds, loudness, retries, troubleshooting | Steps 7, 8 |
 | [references/manifest.md](references/manifest.md) | timing.json, scenes.json, episode.json (with `holds[]`), anchor rules | Steps 6, 9, 10 |
@@ -173,6 +189,10 @@ Search with `rg "the phrase" explainers/library` (works at once), or `cairn sear
 |---|---|---|
 | `preflight.py` says key missing | Key not in env or the env file | The learner exports it in their shell; meanwhile run with `--scratch` |
 | `validate_script.py` E08 number has no fact | A number not in `facts.json` | Add a sourced fact or cut the number; never invent one |
+| W22 "the pause turn goes on after its question" | A guess, a hint or the answer follows the question in the pause turn | End the turn on the question and move the rest to the turn after the hold (rule L17) |
+| W51 a host states a wrong answer or a guess | A turn of kind `prediction`, guess words ("my guess", "I bet", "I thought"), or the wrong belief stated before any turn calls it wrong | Make the turn a question, or call the idea wrong in the same turn ("A common mistake is to think ..."). Never leave a W51 (rule L23) |
+| E50 mode fast with depth deep | `brief.json` asks for a fast deep series | Depth `quick` or `standard`, several fast quick episodes, or `mode: full` |
+| `qc.py all --final` says FAST DRAFT, not READY FOR APPROVAL | `brief.json` has `mode: fast` | Expected. For a judged build, upgrade: [references/fast.md](references/fast.md) section 7 |
 | E22, or W23 "min since the last pause" | Pause without `holdAfterMs`, or 6 minutes without a pause | Set `holdAfterMs` 7000 on a question turn and add `pause {kind, prompt}` |
 | `tts.py` stops on a turn (truncation, `finishReason OTHER`) | Gemini take failed 3 times | Rephrase or split that turn, then `--only <id>`; see gemini-tts.md section 12 |
 | `turn tNN has no cached take` | `--only` run while another turn changed | Add that turn to `--only`, or run without it |

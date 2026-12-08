@@ -174,7 +174,7 @@ Every spoken claim gets a visible state change, at its word. "Spoken buttons mus
 | zoom into a detail | `camera` to the detail; return when the detail is done |
 | two things are the same, or collide | `focus` both, `pulse` the shared node |
 | a set splits by what happened ("3 went to D, 6 moved between old servers") | `tint` each group in its own colour on the word, plus a `note` or panel `stat` that names the colours and counts |
-| The learner's wrong model | `note` with the wrong model, then a later step that breaks it (`set`, `reveal` the missing edge) |
+| The common wrong model | `note` that labels it ("Common mistake: ..."), from its first frame, then a later step that breaks it (`set`, `reveal` the missing edge). Never show a wrong model without the label (learning-design L23) |
 | a definition or formula | cut to an `equation` scene; come back to the world after |
 | real code | cut to a `code` scene with line reveals on the words |
 | a process with many identical steps | a bespoke scene (section 7) |
@@ -316,7 +316,7 @@ Count claims (R02). A stat, banner or chip can carry `claim: {kind: "count", val
 
 Banner `labels` (`{left?, right?}`, 16 characters each) replace the RIGHT / WRONG pills. A scheme that is fine in its own setting must not stay labelled WRONG: the 2 Nov 2026 judge marked down a mod-N panel that said WRONG next to "fixed fleet: mod is fine". Prefer evidence over a verdict word: `{"winner": "none", "labels": {"left": "moves 9 of 12", "right": "moves 3 of 12"}}`.
 
-Worked example (mod N versus the ring, after the learner guessed "a quarter move"):
+Worked example (mod N versus the ring, after the hold on "how many keys move?"):
 
 ```json
 {"id": "sc04", "type": "compare", "anchor": {"from": {"turn": "t33"}, "to": {"turn": "t43", "edge": "end"}},
